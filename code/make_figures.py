@@ -75,18 +75,22 @@ pc = X['parallel_coils']
 G = [a['G_kgm2s'] for a in pc]; T = [a['TMT_uniform_flux_C'] for a in pc]; dP = [a['dP_bar'] for a in pc]
 lab = [f"{a['coils']}×{a['legs_per_coil']}" for a in pc]
 fig, axs = plt.subplots(1, 2, figsize=(W2, 2.5))
+_wr = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))['wall_rise_K_at_100kWm2']
+TJ = [t - (_wr['external'] - _wr['joule_6pct_loss']) for t in T]   # same film, wall term with heat generated in the wall
+axs[0].plot(G, TJ, '--', color=AQUA, marker='s', ms=3.5, mec='white', mew=0.8, label='Heat generated in the wall (Joule)')
 for ax, y, yl in [(axs[0], T, 'Outlet tube-metal temperature (°C)'), (axs[1], dP, 'Coil pressure drop (bar)')]:
-    ax.plot(G, y, '-', color=BLUE, marker='o', ms=4.5, mec='white', mew=1)
+    ax.plot(G, y, '-', color=BLUE, marker='o', ms=4.5, mec='white', mew=1, label='Heat entering at the outer surface' if ax is axs[0] else None)
     off = (4, 4) if ax is axs[0] else (6, -10)
     for g, v, l in zip(G, y, lab):
         ax.annotate(l, (g, v), xytext=off, textcoords='offset points', fontsize=6.8, color=INK2)
     i6 = lab.index('6×4'); ax.plot([G[i6]], [y[i6]], 'o', ms=7, color=ORANGE, mec='white', mew=1.2, zorder=5)
     ax.set_xlabel('Mass flux, $G$ (kg m$^{-2}$ s$^{-1}$)'); ax.set_ylabel(yl)
-axs[0].axhline(1000, color=INK, lw=0.9, ls='--'); axs[0].text(25, 990, 'Design limit 1000 °C', fontsize=7, color=INK, va='top')
+axs[0].axhline(1000, color=INK, lw=0.9, ls='--', label='Design limit 1000 °C')
+axs[0].legend(loc='upper right', fontsize=6.3, framealpha=0.95, handlelength=1.8)
 axs[1].set_yscale('log'); axs[1].set_ylim(4e-3, 40); axs[1].axhline(1.0, color=INK, lw=0.9, ls='--')
 axs[1].text(285, 0.75, 'About 1 bar\n(coil inlet ≈ 3.5 bara)', fontsize=7, color=INK, ha='right', va='top')
 panel(axs[0], '(a)'); panel(axs[1], '(b)')
-fig.text(0.5, -0.04, 'Labels give coils × legs per coil (24 legs of 13.1 m in all cases). Orange: selected design.',
+fig.text(0.5, -0.04, 'Uniform flux 100 kW/m$^2$. Labels give coils × legs per coil (24 legs of 13.1 m in all cases). Orange: selected design.',
          ha='center', fontsize=7, color=INK2)
 fig.tight_layout(w_pad=2.5)
 save(fig, 'fig3_parallel_coils_tmt_dp')
@@ -174,7 +178,8 @@ names = ['E1 electric (base)', 'E1 at steam ratio 0.3', 'E1q quench steam', 'E2 
 plant = [SV['E1']['plant_boundary'], CO2f / (L['steam_ratio']['0.3']['grid_MW'] * 1e3 * hrs / 1e3), SV['E1q']['plant_boundary'],
          SV['E2']['plant_boundary'], SV['H1']['plant_boundary']]
 cons = [SV['E1']['consistent_basis'], plant[1], SV['E1q']['consistent_basis'], SV['E2']['consistent_basis'], SV['H1']['consistent_basis']]
-st = [SV['E1']['consistent_plus_F1_steam'], np.nan, SV['E1q']['consistent_plus_F1_steam'], SV['E2']['consistent_plus_F1_steam'],
+_st03 = L['F1_steam_valuation']['steam_ratio_0.3_plus_F1_steam']
+st = [SV['E1']['consistent_plus_F1_steam'], _st03, SV['E1q']['consistent_plus_F1_steam'], SV['E2']['consistent_plus_F1_steam'],
       SV['H1']['consistent_plus_F1_steam']]
 y = np.arange(len(names))[::-1]
 for off, vals, c, lab in [(0.27, plant, BLUE, 'Plant boundary only'), (0.0, cons, ORANGE, 'Steam, H$_2$ as fuel'),

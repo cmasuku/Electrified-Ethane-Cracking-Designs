@@ -96,10 +96,11 @@ def zones(values):
 def equal_peak(m, w, mean=100.0, h_mult=1.0):
     """Equal-length zones whose end-of-zone peaks are equal (screening gas profile)."""
     hz = h_lin * h_mult
+    a = (COT - XOT) / (mean * m)     # gas rise per unit flux per zone (2/m at a mean of 100 kW/m2)
     q = []
     for j in range(1, m + 1):
         r = 1e3 * qr / hz[j * N // m - 1] + w
-        q.append((1 - 2 * sum(q) / m) / (r + 2 / m))
+        q.append((1 - a * sum(q)) / (r + a))
     q = np.array(q)
     return q * mean / q.mean()
 
@@ -178,6 +179,16 @@ nd = nodes(best.x)
 four = dict(legs=legs4, leg_phase_deg=[float((np.degrees(a) + 180) % 360 - 180) for a in np.concatenate([[0.0], best.x])],
             node_voltage_V=[float(abs(v)) for v in nd], node_phase_deg=[float(np.degrees(np.angle(v))) for v in nd],
             tube_dissipation_6_coils_kW=6 * sum(l['dissipated_kW'] for l in legs4))
+# Source loads: three driven nodes (inlet and outlet grounded); leg current phasors from node voltages
+leg_ohm = Rpm * leg
+vnode = np.concatenate([[0], nd, [0]])
+i_leg = np.diff(vnode) / leg_ohm                  # inlet -> outlet, leg 1..4
+inj = -np.diff(i_leg)                             # current injected at each driven node
+S = nd * np.conj(inj) / 1e3                       # kVA
+four['sources'] = [dict(node=n_, V=float(abs(v)), feed_kA=float(abs(i) / 1e3), kW=float(s_.real),
+                        kvar=float(s_.imag), kVA=float(abs(s_)), pf=float(s_.real / abs(s_)))
+                   for n_, v, i, s_ in zip(['first bottom bend', 'middle top bend', 'last bottom bend'], nd, inj, S)]
+four['sources_real_kW_per_coil'] = float(sum(S).real)
 out['supply'] = dict(two_zone=two, one_zone_per_leg=four, R_ohm_per_m=Rpm, leg_m=leg)
 
 # ---------------------------------------------------------------- 4. Residence time and pressure basis
@@ -198,6 +209,8 @@ qm = out['residence']['flux_for_300ms_kWm2']
 out['tmt_at_300ms'] = dict(mean_flux_kWm2=qm,
                            uniform_joule_C=peak(zones([qm]), wJ)[0],
                            four_zone_equal_peak_joule_C=peak(zones(equal_peak(4, wJ, mean=qm)), wJ)[0],
+                           four_zone_fluxes_kWm2=equal_peak(4, wJ, mean=qm).tolist(),
+                           four_zone_scaled_100_fluxes_C=peak(zones(equal_peak(4, wJ) * qm / 100), wJ)[0],
                            linear34_joule_C=peak(linear(0.34, mean=qm), wJ)[0])
 
 # Profiles for Fig. 4 (Joule wall, screening gas profile), every 8th point

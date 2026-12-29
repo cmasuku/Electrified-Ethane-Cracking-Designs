@@ -1,6 +1,6 @@
 """
 Draws the graphical abstract from the results files (furnace_model, extended, literature).
-Usage:  python graphical_abstract.py     (writes ../graphical_abstract.pdf and .png)
+Usage:  python graphical_abstract.py [--schematic]   (writes ../graphical_abstract[_schematic].pdf and .png)
 Needs:  numpy, matplotlib
 Elsevier asks for at least 1328 x 531 px (w x h); this is drawn at 16 x 6.4 in and saved at 150 dpi (2400 x 960 px).
 The furnace picture (../figures/furnace_3d.png) is a render of the conceptual 3D model of the electric furnace (design E1),
@@ -36,24 +36,63 @@ fig.text(0.5, 0.955, 'Fired vs electric ethane cracking furnace at equal duty (5
 def head(ax, n, s, x):
     fig.text(X0 + XS * x, 0.855, f'{n}  {s}', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
 
-# ---------------- 0. the electric furnace (3D render)
-img = mpimg.imread(os.path.join(HERE, '..', 'figures', 'furnace_3d.png'))
-h_px, w_px = img.shape[:2]
-axr = fig.add_axes([0.0, 0.03, 0.30, 0.80]); axr.imshow(img); axr.set_axis_off()
-axr.set_xlim(-330, w_px + 40); axr.set_ylim(h_px + 10, -10)
-fig.text(0.012, 0.855, '1  Electric furnace (E1)', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
-callouts = [  # (text, point on picture in px, text position in px)
-    ('Steam drum and\nquench exchangers', (250, 95), (-320, 60)),
-    ('6 Joule-heated coils\n× 4 legs, 100 mm bore', (270, 410), (-320, 300)),
-    ('Electric feed\npreparation\n(boiler, heaters)', (165, 500), (-320, 520)),
-    ('Two-zone busbars\n(falling flux)', (375, 700), (-320, 740)),
-    ('Thyristors and\ntransformer', (505, 600), (470, 470)),
-]
-for txt, pt, tp in callouts:
-    axr.annotate(txt, xy=pt, xytext=tp, fontsize=12, color=INK, va='center', ha='left',
-                 arrowprops=dict(arrowstyle='-', color=INK2, lw=1.0, shrinkA=2, shrinkB=2))
+# ---------------- 0. the electric furnace: 3D render (default) or drawn schematic (--schematic)
+import sys
+SCHEMATIC = '--schematic' in sys.argv
+if not SCHEMATIC:
+    img = mpimg.imread(os.path.join(HERE, '..', 'figures', 'furnace_3d.png'))
+    h_px, w_px = img.shape[:2]
+    axr = fig.add_axes([0.0, 0.03, 0.30, 0.80]); axr.imshow(img); axr.set_axis_off()
+    axr.set_xlim(-330, w_px + 40); axr.set_ylim(h_px + 10, -10)
+    fig.text(0.012, 0.855, '1  Electric furnace (E1)', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
+    callouts = [  # (text, point on picture in px, text position in px)
+        ('Steam drum and\nquench exchangers', (250, 95), (-320, 60)),
+        ('6 Joule-heated coils\n× 4 legs, 100 mm bore', (270, 410), (-320, 300)),
+        ('Electric feed\npreparation\n(boiler, heaters)', (165, 500), (-320, 520)),
+        ('Two-zone busbars\n(falling flux)', (375, 700), (-320, 740)),
+        ('Thyristors and\ntransformer', (505, 600), (470, 470)),
+    ]
+    for txt, pt, tp in callouts:
+        axr.annotate(txt, xy=pt, xytext=tp, fontsize=12, color=INK, va='center', ha='left',
+                     arrowprops=dict(arrowstyle='-', color=INK2, lw=1.0, shrinkA=2, shrinkB=2))
 
-fig.text(0.012, 0.035, 'Conceptual 3D model, rendered with an AI-assisted CAD tool\n(Claude 3D Builds); schematic, not to detailed design', fontsize=10, color=INK2)
+    fig.text(0.012, 0.035, 'Conceptual 3D model, rendered with an AI-assisted CAD tool\n(Claude 3D Builds); schematic, not to detailed design', fontsize=10, color=INK2)
+
+else:
+    from matplotlib.patches import Rectangle, FancyArrowPatch
+    ax0 = fig.add_axes([0.005, 0.03, 0.29, 0.80]); ax0.set_xlim(0, 10); ax0.set_ylim(0, 11.2); ax0.set_axis_off()
+    fig.text(0.012, 0.855, '1  Electric furnace (E1)', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
+    # insulated box
+    ax0.add_patch(Rectangle((3.0, 1.6), 4.6, 6.6, fc='#f6efe4', ec=INK2, lw=2.0))
+    ax0.text(5.5, 5.0, 'Insulated enclosure', ha='center', va='center', rotation=90, fontsize=11, color=INK2)
+    # one serpentine coil, 4 legs: inlet top-left, outlet top-right
+    xs = [3.7, 4.9, 6.1, 7.3]; top, bot = 7.7, 2.3
+    zc = [ORANGE, ORANGE, YELLOW, YELLOW]
+    for k, x in enumerate(xs):
+        ax0.plot([x, x], [bot, top], color=zc[k], lw=7, solid_capstyle='butt')
+    for (x1, x2, y) in [(xs[0], xs[1], bot), (xs[1], xs[2], top), (xs[2], xs[3], bot)]:
+        ax0.plot([x1, x2], [y, y], color=INK2, lw=4)
+    # grounded top nodes
+    for x in (xs[0], (xs[1] + xs[2]) / 2, xs[3]):
+        ax0.plot([x, x], [top, top + 0.35], color=INK, lw=1.2)
+        for dy, w in [(0.35, 0.22), (0.47, 0.14), (0.57, 0.07)]:
+            ax0.plot([x - w, x + w], [top + dy, top + dy], color=INK, lw=1.2)
+    # feeds at the two bottom bends
+    for (xm, lab, c) in [((xs[0] + xs[1]) / 2, 'Zone A', ORANGE), ((xs[2] + xs[3]) / 2, 'Zone B', YELLOW)]:
+        ax0.plot([xm, xm], [bot, 1.0], color=c, lw=3)
+        ax0.text(xm - 0.12, 1.25, lab, ha='right', va='center', fontsize=10.5, color=INK)
+    ax0.plot([(xs[0] + xs[1]) / 2, 7.95], [1.0, 1.0], color=INK2, lw=1.2, ls=':')
+    ax0.add_patch(Rectangle((7.95, 0.45), 2.0, 1.4, fc='#e8eef7', ec=INK2, lw=1.5))
+    ax0.text(8.95, 1.15, 'Thyristors,\ntransformer', ha='center', va='center', fontsize=9.5, color=INK)
+    # feed preparation and outlet
+    ax0.add_patch(Rectangle((0.2, 6.6), 2.3, 1.6, fc='#fde3d6', ec=INK2, lw=1.5))
+    ax0.text(1.35, 7.4, 'Electric feed\npreparation\n25 → 650 °C', ha='center', va='center', fontsize=10.5, color=INK)
+    ax0.add_patch(FancyArrowPatch((2.5, 7.9), (xs[0], 7.9), arrowstyle='-|>', mutation_scale=14, color=INK, lw=1.5))
+    ax0.add_patch(FancyArrowPatch((xs[3], 8.0), (xs[3] + 0.0, 9.0), arrowstyle='-|>', mutation_scale=14, color=INK, lw=1.5))
+    ax0.text(xs[3] - 0.2, 9.1, 'Cracked gas, 850 °C,\nto quench exchanger', ha='right', va='bottom', fontsize=10.5, color=INK)
+    ax0.text(0.2, 4.6, 'One of 6 coils,\n4 legs × 13.1 m,\n100 mm bore,\nheated in the\ntube wall', ha='left', va='center', fontsize=11, color=INK)
+    ax0.text(0.2, 2.2, 'Top nodes\ngrounded;\npower fed at\nbottom bends', ha='left', va='center', fontsize=10, color=INK2)
+    fig.text(0.012, 0.035, 'Schematic by the authors; not to scale', fontsize=10, color=INK2)
 
 # ---------------- 1. where the energy goes
 ax = ax_at(0.085, 0.29, 0.215, 0.5)
@@ -125,6 +164,6 @@ ax.legend(loc='upper center', bbox_to_anchor=(0.35, 1.0), ncol=1, fontsize=11, f
 head(ax, '4', 'When electric cuts CO$_2$', 0.70)
 
 fig.text(0.985, 0.035, 'Integration lifts the plant-boundary break-even; valuing steam\nand H$_2$ consistently brings all designs to 0.18–0.26 t CO$_2$/MWh', ha='right', fontsize=12, color=INK)
-out = os.path.join(HERE, '..', 'graphical_abstract')
+out = os.path.join(HERE, '..', 'graphical_abstract' + ('_schematic' if SCHEMATIC else ''))
 fig.savefig(out + '.pdf'); fig.savefig(out + '.png', dpi=150)
 print('written', os.path.abspath(out) + '.pdf/.png')

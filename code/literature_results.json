@@ -6,7 +6,8 @@
    "conversion": 0.65,
    "XOT_C": 650,
    "COT_C": 850,
-   "tau_s": 0.3,
+   "tau_target_s": 0.3,
+   "tau_s": 0.36,
    "radiant_heat_MWh_per_t": 1.902440661286075,
    "reactor_electricity_MWh_per_t": 2.110071718374085,
    "furnace_electricity_MWh_per_t": 3.872268169196464,
@@ -1559,6 +1560,23 @@
     9596.631057012557,
     9635.093477617505
    ]
+  },
+  "steam_cutoff_scenarios": {
+   "all heat down to 120 C": {
+    "gas_cutoff_C": 120.0,
+    "charged_kW": 9635.093477617505,
+    "breakeven_CI": 0.2477978365217086
+   },
+   "full HP train, 105 C feedwater + 30 K": {
+    "gas_cutoff_C": 135.0,
+    "charged_kW": 9485.534509136472,
+    "breakeven_CI": 0.2501168903570658
+   },
+   "evaporation and superheat only, T_sat + 30 K": {
+    "gas_cutoff_C": 281.822690195881,
+    "charged_kW": 7892.201514661363,
+    "breakeven_CI": 0.27482303154917564
+   }
   }
  },
  "F2_tailgas_fired": {
@@ -1824,6 +1842,22 @@
     "consistent_plus_F1_steam": 0.1879967910976829
    }
   },
-  "H1_literature_slate_plant": 0.3750155881345729
+  "H1_literature_slate_plant": 0.3750155881345729,
+  "steam_ratio_0.3_plus_F1_steam": 0.21750324432259752,
+  "E1_tie_fraction": {
+   "E1q": {
+    "fraction": 0.522914741478851,
+    "threshold": 0.2128073600282111
+   },
+   "E2": {
+    "fraction": 0.594303646145316,
+    "threshold": 0.21016513841238926
+   },
+   "H1": {
+    "fraction": 0.7685891669830012,
+    "threshold": 0.20371454258613872
+   }
+  },
+  "H1_literature_slate_vs_base_F1": 0.3397732804216247
  }
 }

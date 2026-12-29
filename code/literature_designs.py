@@ -101,7 +101,7 @@ def fired_case(fuel_avail_kmolh, Q_radiant, Q_need):
 
 # ---------------------------------------------------------------- 1. Benchmarks on a per-tonne basis
 ours = dict(
-    capacity_kt_y=50, steam_ratio=0.5, conversion=0.65, XOT_C=650, COT_C=850, tau_s=0.30,
+    capacity_kt_y=50, steam_ratio=0.5, conversion=0.65, XOT_C=650, COT_C=850, tau_target_s=0.30, tau_s=0.36,  # achieved at 2.5 bara (0.42 s with the pressure profile)
     radiant_heat_MWh_per_t=Q_rad / 1e3 / t_h,
     reactor_electricity_MWh_per_t=Q_rad / EFF['cracker'] / EFF['power_conv'] / 1e3 / t_h,
     furnace_electricity_MWh_per_t=R['7_1_electric']['load_kW']['grid'] / 1e3 / t_h,
@@ -453,6 +453,29 @@ for k, (kw, plant, consistent) in adj.items():
 out_json['F1_steam_valuation'] = dict(Q_surplus_kW=Q_sur, boiler_gas_kW=Q_sur / ETA_BOILER, CO2_t_y=co2_F1_steam,
                                       cost_USD_y=cost_F1_steam, designs=steam_val,
                                       H1_literature_slate_plant=out_json['H1_hybrid']['literature']['breakeven_CI'])
+# E2: which part of the recovered cracked-gas heat could have raised 41 bara steam (second review).
+CP_hp = CP.AbstractState('HEOS', 'Water'); CP_hp.update(CP.PQ_INPUTS, 41e5, 0); T_sat41 = CP_hp.T() - 273.15
+e2_steam = {}
+for label, Tcut in [('all heat down to 120 C', 120.0), ('full HP train, 105 C feedwater + 30 K', 135.0),
+                    ('evaporation and superheat only, T_sat + 30 K', T_sat41 + 30.0)]:
+    heat = H(out, COT) / 1e3 - H(out, K(Tcut)) / 1e3
+    e2_steam[label] = dict(gas_cutoff_C=Tcut, charged_kW=heat, breakeven_CI=site_breakeven(grid_e2, heat)['breakeven_CI'])
+out_json['E2_interchange']['steam_cutoff_scenarios'] = e2_steam
+# Steam ratio 0.3 against the fixed F1, with F1's convection steam also replaced (Fig. 7b)
+E03 = out_json['steam_ratio']['0.3']['grid_MW'] * 1e3 * hours / 1e3
+out_json['F1_steam_valuation']['steam_ratio_0.3_plus_F1_steam'] = (CO2_fired - co2_F1_steam) / E03
+# Fraction of F1 steam replaced at which E1 ties each integrated design (quench steam and H2 charges fixed)
+ties = {}
+e1 = steam_val['E1']
+for k in ('E1q', 'E2', 'H1'):
+    v = steam_val[k]
+    lo, hi = v['consistent_basis'], v['consistent_plus_F1_steam']
+    f = (lo - e1['consistent_basis']) / ((lo - hi) - (e1['consistent_basis'] - e1['consistent_plus_F1_steam']))
+    ties[k] = dict(fraction=f, threshold=e1['consistent_basis'] - f * (e1['consistent_basis'] - e1['consistent_plus_F1_steam']))
+out_json['F1_steam_valuation']['E1_tie_fraction'] = ties
+# H1 with the literature slate against the base (ideal-slate) F1, for Table 16
+h1l = out_json['H1_hybrid']['literature']
+out_json['F1_steam_valuation']['H1_literature_slate_vs_base_F1'] = (CO2_fired - h1l['CO2_t_y']) / (h1l['grid_kW'] * hours / 1e3)
 json.dump(out_json, open(os.path.join(HERE, 'literature_results.json'), 'w'), indent=1, default=float)
 
 # ---------------------------------------------------------------- printed summary
