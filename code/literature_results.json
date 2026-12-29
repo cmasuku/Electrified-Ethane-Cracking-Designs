@@ -35,7 +35,8 @@
     "capacity_kt_y": 1000,
     "min_energy_electrified_MWh_per_t": 1.75,
     "min_energy_conventional_MWh_per_t": 4.27,
-    "eta_electric": 0.95,
+    "eta_electric": 0.971,
+    "eta_conventional": 0.4,
     "slate_mass_frac": {
      "C2H6": 0.3753,
      "C2H4": 0.5,
@@ -140,7 +141,8 @@
     "CH4": 66.6
    }
   },
-  "electric_grid_literature_kW": 27775.397157290517
+  "electric_grid_literature_kW": 27731.139671164434,
+  "electric_grid_literature_kW_total_ratio_basis": 27775.397157290517
  },
  "steam_ratio": {
   "0.5": {
@@ -161,7 +163,7 @@
    "grid_MW": 24.2016760574779,
    "breakeven_CI": 0.23216130080685896,
    "breakeven_price": 15.584211149999303,
-   "dilution_steam_kW": 3760.1156207147324
+   "dilution_steam_kW": 3760.115620714744
   },
   "0.3": {
    "Q_feed_prep_kW": 8429.624144113195,
@@ -181,7 +183,7 @@
    "grid_MW": 21.71438173025878,
    "breakeven_CI": 0.2529995647066392,
    "breakeven_price": 16.983014066268925,
-   "dilution_steam_kW": 2256.0693724288394
+   "dilution_steam_kW": 2256.0693724288467
   }
  },
  "eta_sensitivity": [
@@ -213,7 +215,7 @@
  "E2_interchange": {
   "pinch_30K": {
    "dTmin_K": 30,
-   "QH_min_kW": 910.5181175625663,
+   "QH_min_kW": 910.5181175625664,
    "QC_min_kW": 0.0,
    "recovered_kW": 9635.093477617505,
    "T_pinch_shifted_C": 40.0,
@@ -225,7 +227,7 @@
   "sweep": [
    {
     "dTmin_K": 10,
-    "QH_min_kW": 910.5181175625663,
+    "QH_min_kW": 910.5181175625664,
     "QC_min_kW": 0.0,
     "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 30.0,
@@ -236,7 +238,7 @@
    },
    {
     "dTmin_K": 20,
-    "QH_min_kW": 910.5181175625663,
+    "QH_min_kW": 910.5181175625664,
     "QC_min_kW": 0.0,
     "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 35.0,
@@ -247,7 +249,7 @@
    },
    {
     "dTmin_K": 30,
-    "QH_min_kW": 910.5181175625663,
+    "QH_min_kW": 910.5181175625664,
     "QC_min_kW": 0.0,
     "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 40.0,
@@ -258,7 +260,7 @@
    },
    {
     "dTmin_K": 40,
-    "QH_min_kW": 910.5181175625663,
+    "QH_min_kW": 910.5181175625664,
     "QC_min_kW": 0.0,
     "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 45.0,
@@ -269,7 +271,7 @@
    },
    {
     "dTmin_K": 50,
-    "QH_min_kW": 910.5181175625663,
+    "QH_min_kW": 910.5181175625664,
     "QC_min_kW": 0.0,
     "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 50.0,
@@ -280,9 +282,9 @@
    },
    {
     "dTmin_K": 75,
-    "QH_min_kW": 910.5181175625665,
-    "QC_min_kW": 0.0,
-    "recovered_kW": 9635.093477617505,
+    "QH_min_kW": 910.5181175625673,
+    "QC_min_kW": 1.8189894035458565e-12,
+    "recovered_kW": 9635.093477617504,
     "T_pinch_shifted_C": 62.5,
     "T_pinch_hot_C": 100.0,
     "T_pinch_cold_C": 25.0,
@@ -291,9 +293,9 @@
    },
    {
     "dTmin_K": 100,
-    "QH_min_kW": 960.0940184085019,
-    "QC_min_kW": 49.575900845935394,
-    "recovered_kW": 9585.51757677157,
+    "QH_min_kW": 960.0940184085027,
+    "QC_min_kW": 49.57590084593721,
+    "recovered_kW": 9585.517576771568,
     "T_pinch_shifted_C": 75.0,
     "T_pinch_hot_C": 125.0,
     "T_pinch_cold_C": 25.0,
@@ -302,6 +304,16 @@
    }
   ],
   "high_T_exchanger": {
+   "T_hot_in_C": 850.0000000000001,
+   "T_hot_out_C": 512.4579681817954,
+   "T_cold_in_C": 164.7962164157238,
+   "T_cold_out_C": 585.3753520712906,
+   "duty_kW": 4970.30687787317,
+   "LMTD_K": 304.2570159777209,
+   "UA_kW_K": 16.335882549499264,
+   "trim_process_kW": 910.5181175625664
+  },
+  "high_T_exchanger_old_basis": {
    "T_hot_in_C": 850.0000000000001,
    "T_hot_out_C": 444.23587493109926,
    "T_cold_in_C": 164.7962164157238,
@@ -312,7 +324,7 @@
   },
   "grid_kW": 14145.783415056383,
   "cracker_kW": 12924.18927504127,
-  "trim_heater_kW": 938.6784717139859,
+  "trim_heater_kW": 938.678471713986,
   "MWh_y": 113166.26732045106,
   "MWh_per_t": 2.2633253464090215,
   "breakeven_CI_fuel_basis": 0.39719911088345244,
@@ -324,12 +336,12 @@
    "breakeven_price": 16.633839461814492
   },
   "quench_steam_variant": {
-   "grid_kW": 20326.067295661025,
+   "grid_kW": 20326.067295661014,
    "site_basis": {
-    "boiler_gas_kW": 4177.9062452385915,
-    "boiler_CO2_t_y": 6598.0645528356235,
-    "breakeven_CI": 0.23585155241167502,
-    "breakeven_price": 15.831925390082413
+    "boiler_gas_kW": 4177.906245238604,
+    "boiler_CO2_t_y": 6598.064552835644,
+    "breakeven_CI": 0.23585155241167505,
+    "breakeven_price": 15.831925390082414
    }
   },
   "base_site_basis": {
@@ -1696,8 +1708,8 @@
    "store_MWh": 406.58815776562864
   },
   "quench steam": {
-   "grid_MW": 20.326067295661026,
-   "store_MWh": 341.4779305671052
+   "grid_MW": 20.326067295661016,
+   "store_MWh": 341.47793056710503
   },
   "E2 interchange": {
    "grid_MW": 14.145783415056384,
@@ -1734,7 +1746,7 @@
   },
   {
    "design": "E1q quench steam",
-   "grid_MW": 20.326067295661026,
+   "grid_MW": 20.326067295661016,
    "CO2_t_y": 0.0,
    "H2_export_t_y": 3593.0705068795896
   },
@@ -1765,8 +1777,8 @@
     "H2_export_t_y": 3593.0705068795896
    },
    "E1q": {
-    "breakeven_CI": 0.10843606738830938,
-    "breakeven_price": 7.278950301285706,
+    "breakeven_CI": 0.10843606738830945,
+    "breakeven_price": 7.278950301285709,
     "H2_export_t_y": 3593.0705068795896
    },
    "E2": {
@@ -1780,5 +1792,38 @@
     "H2_export_t_y": 864.2750209921924
    }
   }
+ },
+ "F1_steam_valuation": {
+  "Q_surplus_kW": 4083.74477986075,
+  "boiler_gas_kW": 4537.494199845278,
+  "CO2_t_y": 7165.952963357279,
+  "cost_USD_y": 481026.4401681183,
+  "designs": {
+   "E1": {
+    "grid_MW": 24.2016760574779,
+    "plant_boundary": 0.23216130080685896,
+    "consistent_basis": 0.23216130080685896,
+    "consistent_plus_F1_steam": 0.19514964432933618
+   },
+   "E1q": {
+    "grid_MW": 20.326067295661016,
+    "plant_boundary": 0.27642792447163156,
+    "consistent_basis": 0.23585155241167505,
+    "consistent_plus_F1_steam": 0.1917828150907633
+   },
+   "E2": {
+    "grid_MW": 14.145783415056384,
+    "plant_boundary": 0.39719911088345244,
+    "consistent_basis": 0.2477978365217086,
+    "consistent_plus_F1_steam": 0.1844754955712417
+   },
+   "H1": {
+    "grid_MW": 13.18794823983803,
+    "plant_boundary": 0.4260475164921704,
+    "consistent_basis": 0.2559182072368367,
+    "consistent_plus_F1_steam": 0.1879967910976829
+   }
+  },
+  "H1_literature_slate_plant": 0.3750155881345729
  }
 }

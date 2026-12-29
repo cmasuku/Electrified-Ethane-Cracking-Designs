@@ -244,21 +244,46 @@ def Hfg(T, nf=nfg): return H(nf, T, 1.013e5)/1e3
 def T_after(Tin, duty, nf=nfg): return brentq(lambda T: Hfg(Tin, nf)-Hfg(T, nf)-duty, 300, Tin)
 
 
-cascade = []; T = T_BW
-for name, d, proc in [('HTC: mixed feed', Q_mix, f'{C(Tmix):.0f} -> 650'),
-                      ('Dilution steam superheater', Q_sh, '139 -> 200'),
-                      ('Ethane feed preheater', Q_eth, '25 -> 150'),
-                      ('Dilution steam boiler', Q_boil, '139 boiling'),
-                      ('Process water economizer', Q_econ, '25 -> 139')]:
-    Tn = T_after(T, d); cascade.append(dict(bank=name, duty_kW=d, fg_in_C=C(T), fg_out_C=C(Tn), process_C=proc)); T = Tn
 T_STACK = K(150)
-surplus = Hfg(T)-Hfg(T_STACK)
-hb = CP.PropsSI('H', 'T', K(105), 'P', 41e5, 'Water'); hhp = CP.PropsSI('H', 'T', K(400), 'P', 41e5, 'Water')
+process_banks = [('HTC: mixed feed', Q_mix, f'{C(Tmix):.0f} -> 650'),
+                 ('Dilution steam superheater', Q_sh, '139 -> 200'),
+                 ('Ethane feed preheater', Q_eth, '25 -> 150'),
+                 ('Dilution steam boiler', Q_boil, '139 boiling'),
+                 ('Process water economizer', Q_econ, '25 -> 139')]
+surplus = Hfg(T_BW)-Hfg(T_STACK)-sum(d for _, d, _ in process_banks)   # independent of bank order
+P_HP = 41e5
+hb = CP.PropsSI('H', 'T', K(105), 'P', P_HP, 'Water'); hhp = CP.PropsSI('H', 'T', K(400), 'P', P_HP, 'Water')
+hsl = CP.PropsSI('H', 'P', P_HP, 'Q', 0, 'Water'); hsv = CP.PropsSI('H', 'P', P_HP, 'Q', 1, 'Water')
+T_SAT_HP = CP.PropsSI('T', 'P', P_HP, 'Q', 0, 'Water')
+m_hp = surplus*1e3/(hhp-hb)                       # kg/s
+hp_banks = [('HP steam superheater', m_hp*(hhp-hsv)/1e3, f'{C(T_SAT_HP):.0f} -> 400', (hsv, hhp)),
+            ('HP steam evaporator', m_hp*(hsv-hsl)/1e3, f'{C(T_SAT_HP):.0f} boiling', (hsl, hsv)),
+            ('HP steam economizer', m_hp*(hsl-hb)/1e3, f'105 -> {C(T_SAT_HP):.0f}', (hb, hsl))]
+# Order: the HP banks follow the mixed-feed bank, so every HP bank stays hotter than the steam it heats
+# (placing them last, after the process banks, gives a temperature crossover in the evaporator).
+order = [process_banks[0] + (None,)] + hp_banks + [b + (None,) for b in process_banks[1:]]
+cold_T = {'HTC: mixed feed': (Tmix, K(650)), 'Dilution steam superheater': (Tsat, K(200)),
+          'Ethane feed preheater': (K(25), K(150)), 'Dilution steam boiler': (Tsat, Tsat),
+          'Process water economizer': (K(25), Tsat)}
+cascade = []; T = T_BW
+for name, d, proc, hp_h in order:
+    Tn = T_after(T, d)
+    if hp_h is not None:          # counter-current approach along the bank
+        apps = []
+        for x in np.linspace(0, 1, 51):
+            Tg = T_after(T, d*x) if x > 0 else T
+            Tw = CP.PropsSI('T', 'H', hp_h[1]-(hp_h[1]-hp_h[0])*x, 'P', P_HP, 'Water')
+            apps.append(Tg-Tw)
+        app = min(apps)
+    else:
+        lo, hi = cold_T[name]; app = min(T-hi, Tn-lo)
+    cascade.append(dict(bank=name, duty_kW=d, fg_in_C=C(T), fg_out_C=C(Tn), process_C=proc, min_approach_K=app)); T = Tn
+assert abs(C(T)-150) < 0.05
 fired = nCH4*LHV/3.6
 R['5_2_convection'] = dict(
-    cascade=cascade, T_after_process_banks_C=C(T),
+    cascade=cascade, T_stack_C=C(T), min_approach_K=min(c['min_approach_K'] for c in cascade),
     Q_fg_above_150C_kW=Hfg(T_BW)-Hfg(T_STACK), Q_surplus_kW=surplus,
-    HP_steam_41bar_400C_kgh=surplus*1e3/(hhp-hb)*3600,
+    HP_steam_41bar_400C_kgh=m_hp*3600,
     fraction_fired_used_process=Q_tot/fired,
     fraction_fired_used_incl_HP_steam=(Q_tot+surplus)/fired,
     stack_loss_kW=Hfg(T_STACK)-Hfg(T0), wall_loss_kW=LOSS*nCH4*q_mol/3.6)

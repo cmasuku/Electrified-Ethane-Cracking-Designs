@@ -1,0 +1,130 @@
+"""
+Draws the graphical abstract from the results files (furnace_model, extended, literature).
+Usage:  python graphical_abstract.py     (writes ../graphical_abstract.pdf and .png)
+Needs:  numpy, matplotlib
+Elsevier asks for at least 1328 x 531 px (w x h); this is drawn at 16 x 6.4 in and saved at 150 dpi (2400 x 960 px).
+The furnace picture (../figures/furnace_3d.png) is a render of the conceptual 3D model of the electric furnace (design E1),
+made with Claude 3D Builds; it is schematic, not a detailed equipment drawing.
+"""
+import os, json
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
+import matplotlib.image as mpimg
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+R = json.load(open(os.path.join(HERE, 'furnace_model_results.json')))
+X = json.load(open(os.path.join(HERE, 'extended_results.json')))
+L = json.load(open(os.path.join(HERE, 'literature_results.json')))
+
+BLUE, ORANGE, AQUA, YELLOW, GREEN = '#257de0', '#f47230', '#00b894', '#f2a600', '#008a17'
+GREY = '#9aa0a6'
+INK, INK2, GRID, LOSS = '#191919', '#666666', '#e3e3e3', '#b4b4b4'
+plt.rcParams.update({'font.family': 'serif', 'font.size': 15, 'axes.edgecolor': INK2, 'axes.labelcolor': INK,
+                     'xtick.color': INK2, 'ytick.color': INK2, 'axes.spines.top': False, 'axes.spines.right': False,
+                     'axes.axisbelow': True, 'pdf.fonttype': 42})
+
+fig = plt.figure(figsize=(16, 6.4))
+X0, XS = 0.30, 0.685   # charts occupy the right 70 % of the width
+def ax_at(x, y, w, h):
+    return fig.add_axes([X0 + XS * x, y, XS * w, h])
+fig.text(0.5, 0.955, 'Fired vs electric ethane cracking furnace at equal duty (50 kt/y ethylene)',
+         ha='center', va='center', fontsize=18, fontweight='bold', color=INK)
+
+def head(ax, n, s, x):
+    fig.text(X0 + XS * x, 0.855, f'{n}  {s}', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
+
+# ---------------- 0. the electric furnace (3D render)
+img = mpimg.imread(os.path.join(HERE, '..', 'figures', 'furnace_3d.png'))
+h_px, w_px = img.shape[:2]
+axr = fig.add_axes([0.0, 0.03, 0.30, 0.80]); axr.imshow(img); axr.set_axis_off()
+axr.set_xlim(-330, w_px + 40); axr.set_ylim(h_px + 10, -10)
+fig.text(0.012, 0.855, '1  Electric furnace (E1)', ha='left', va='center', fontsize=16, fontweight='bold', color=INK)
+callouts = [  # (text, point on picture in px, text position in px)
+    ('Steam drum and\nquench exchangers', (250, 95), (-320, 60)),
+    ('6 Joule-heated coils\n× 4 legs, 100 mm bore', (270, 410), (-320, 300)),
+    ('Electric feed\npreparation\n(boiler, heaters)', (165, 500), (-320, 520)),
+    ('Two-zone busbars\n(falling flux)', (375, 700), (-320, 740)),
+    ('Thyristors and\ntransformer', (505, 600), (470, 470)),
+]
+for txt, pt, tp in callouts:
+    axr.annotate(txt, xy=pt, xytext=tp, fontsize=12, color=INK, va='center', ha='left',
+                 arrowprops=dict(arrowstyle='-', color=INK2, lw=1.0, shrinkA=2, shrinkB=2))
+
+fig.text(0.012, 0.035, 'Conceptual 3D model, rendered with an AI-assisted CAD tool\n(Claude 3D Builds); schematic, not to detailed design', fontsize=10, color=INK2)
+
+# ---------------- 1. where the energy goes
+ax = ax_at(0.085, 0.29, 0.215, 0.5)
+e3, c52, e7 = R['3_energy_balance'], R['5_2_convection'], R['7_1_electric']['load_kW']
+fired = R['8_comparison']['fired_LHV_MW'] * 1e3
+rad, prep = e3['Q_rad_kW'], e3['Q_feed_prep_kW']
+rows = [('Gas-fired', [rad, prep, c52['Q_surplus_kW'], fired - rad - prep - c52['Q_surplus_kW']], fired),
+        ('Electric', [rad, prep, 0.0, e7['grid'] - rad - prep], e7['grid'])]
+cols = [BLUE, ORANGE, AQUA, LOSS]
+for i, (lab, vals, tot) in enumerate(rows):
+    y = 1 - i; left = 0
+    for v, c in zip(vals, cols):
+        if v > 0:
+            ax.barh(y, v / 1e3, left=left / 1e3, height=0.58, color=c, edgecolor='white', linewidth=2)
+        left += v
+    ax.text(tot / 1e3 + 0.5, y, f'{tot/1e3:.1f} MW', va='center', fontsize=14, color=INK, fontweight='bold')
+ax.text(rad / 2e3, 1, 'Reaction\n+ coil', ha='center', va='center', fontsize=11, color='white')
+ax.text((rad + prep / 2) / 1e3, 1, 'Feed\nprep', ha='center', va='center', fontsize=11, color=INK)
+ax.text((rad + prep + c52['Q_surplus_kW'] / 2) / 1e3, 1.45, 'steam\nexport', ha='center', va='center', fontsize=11, color=INK2)
+ax.text((e7['grid'] + rad + prep) / 2e3, -0.42, 'losses', ha='center', va='center', fontsize=11, color=INK2)
+ax.set_yticks([1, 0]); ax.set_yticklabels([r[0] for r in rows], fontsize=15, color=INK)
+ax.set_xlim(0, 38); ax.set_ylim(-0.45, 1.75); ax.set_xlabel('Energy input (MW)', fontsize=13)
+ax.tick_params(axis='x', labelsize=12); ax.spines['left'].set_visible(False); ax.tick_params(axis='y', length=0)
+ax.grid(axis='x', color=GRID, lw=0.8)
+fig.text(X0 + XS * 0.02, 0.035, f'Feed preparation is {100*prep/(rad+prep):.0f}% of process heat: recovered\nfrom flue gas when fired, supplied as power when electric', fontsize=12, color=INK)
+head(ax, '2', 'Where the energy goes', 0.02)
+
+# ---------------- 2. tube-metal temperature
+ax = ax_at(0.415, 0.29, 0.235, 0.5)
+_CRJ = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))
+CR = _CRJ['fig4_profiles']; TC = _CRJ['tmt_cases']
+for k, c, lab, dy in [('uniform 100', ORANGE, 'Uniform flux', 8),
+                      ('two zones equal-peak (Joule wall)', GREEN, 'Two zones', 8),
+                      ('four zones equal-peak, one per leg (Joule wall)', BLUE, 'One zone per leg', -58)]:
+    d = CR[k]; z = np.array(d['z']); z = z / z[-1]; T = np.array(d['TMT'])
+    ip = int(np.argmax(T))
+    ax.plot(z, T, color=c, lw=3, label=lab)
+    ax.plot([z[ip]], [T[ip]], 'o', ms=9, color=c, mec='white', mew=1.5, zorder=5)
+    pk = next((c_['peak_joule_wall_C'] for c_ in TC if c_['case'] == k), T[ip])
+    if k.startswith('uni') or k.startswith('four'):
+        ax.text(z[ip] - 0.03, T[ip] + dy, f"peak {pk:.0f} °C", ha='right', fontsize=13.5, color=INK, fontweight='bold')
+ax.axhline(1000, color=INK, lw=1.5, ls='--'); ax.text(0.02, 1003, 'TMT limit 1000 °C', fontsize=12, color=INK, va='bottom')
+ax.set_xlim(0, 1.0); ax.set_ylim(880, 1085)
+ax.set_xlabel('Fraction of coil length', fontsize=13); ax.set_ylabel('Tube-metal temperature (°C)', fontsize=13)
+ax.tick_params(labelsize=12); ax.grid(color=GRID, lw=0.8)
+ax.legend(loc='upper left', fontsize=10.5, frameon=False, handlelength=1.5, borderaxespad=0.2, labelspacing=0.3)
+head(ax, '3', 'Zoning lowers TMT', 0.36)
+
+# ---------------- 3. break-even
+ax = ax_at(0.8, 0.29, 0.18, 0.5)
+e2 = L['E2_interchange']; h1 = L['H1_hybrid']['ideal']; cmp_ = R['8_comparison']
+names = ['E1 electric', 'E2 interchange', 'H1 hybrid']
+plant = [cmp_['breakeven_grid_intensity_t_MWh'], e2['breakeven_CI_fuel_basis'], h1['breakeven_CI']]
+SV = L['F1_steam_valuation']['designs']
+cons = [SV[k]['consistent_basis'] for k in ('E1', 'E2', 'H1')]
+stm = [SV[k]['consistent_plus_F1_steam'] for k in ('E1', 'E2', 'H1')]
+grid_MW = [R['7_1_electric']['load_kW']['grid'] / 1e3, e2['grid_kW'] / 1e3, h1['grid_kW'] / 1e3]
+y = np.arange(3)[::-1]
+for off, vals, col, lab in [(0.27, plant, BLUE, 'Plant boundary'), (0.0, cons, ORANGE, 'Steam & H$_2$ valued as fuel'),
+                            (-0.27, stm, GREY, '+ fired-furnace steam replaced')]:
+    ax.barh(y + off, vals, height=0.26, color=col, edgecolor='white', lw=1.2, label=lab)
+    for yi, v in zip(y, vals):
+        ax.text(v + 0.008, yi + off, f'{v:.2f}', va='center', fontsize=11.5, color=INK)
+ax.set_yticks(y); ax.set_yticklabels([f'{n}\n{g:.1f} MW grid' for n, g in zip(names, grid_MW)], fontsize=12, color=INK)
+ax.tick_params(axis='y', length=0); ax.spines['left'].set_visible(False)
+ax.set_xlim(0, 0.55); ax.set_ylim(-0.6, 3.6); ax.set_xlabel('Break-even CO$_2$ (t/MWh)', fontsize=12)
+ax.tick_params(axis='x', labelsize=12); ax.grid(axis='x', color=GRID, lw=0.8)
+ax.legend(loc='upper center', bbox_to_anchor=(0.35, 1.0), ncol=1, fontsize=11, frameon=False, handlelength=1.2)
+head(ax, '4', 'When electric cuts CO$_2$', 0.70)
+
+fig.text(0.985, 0.035, 'Integration lifts the plant-boundary break-even; valuing steam\nand H$_2$ consistently brings all designs to 0.18–0.26 t CO$_2$/MWh', ha='right', fontsize=12, color=INK)
+out = os.path.join(HERE, '..', 'graphical_abstract')
+fig.savefig(out + '.pdf'); fig.savefig(out + '.png', dpi=150)
+print('written', os.path.abspath(out) + '.pdf/.png')

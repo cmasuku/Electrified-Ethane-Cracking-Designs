@@ -116,7 +116,7 @@ lit = {
                         external_energy_GJ_per_t=7.7, fired_external_energy_GJ_per_t=15.7,
                         CI_switch_vs_ODH_t_MWh=0.197, CO2_ESC_t_per_t=0.38, CO2_fired_t_per_t=0.852),
     'GhasemiNaraghi2026': dict(capacity_kt_y=1000, min_energy_electrified_MWh_per_t=1.75,
-                               min_energy_conventional_MWh_per_t=4.27, eta_electric=0.95,
+                               min_energy_conventional_MWh_per_t=4.27, eta_electric=0.971, eta_conventional=0.40,  # chapter Table 10.3
                                slate_mass_frac=dict(C2H6=0.3753, C2H4=0.5, C3H8=0.0038, C3H6=0.0458, C2H2=0.0006,
                                                     C4H6=0.0032, CH4=0.0333, H2=0.0377)),
     'Shin2025': dict(capacity_kt_y=1000, steam_ratio=0.33, eta_heat=1.0, extra_power_kWh_per_kg=2.86,
@@ -182,7 +182,10 @@ out_json['slate'] = dict(
     tailgas_LHV_kW=dict(ideal=LHV_tg(tg_ideal), literature=LHV_tg(tg_lit)),
     tailgas_kg_per_t=dict(ideal=dict(H2=tg_ideal['H2'] * MW['H2'] / t_h),
                           literature={k: n * MW[k] / t_h for k, n in tg_lit.items()}),
-    electric_grid_literature_kW=(R['7_1_electric']['load_kW']['grid']) * (Qrad_lit + Qconv_lit) / Q_tot)
+    electric_grid_literature_kW=((R['7_1_electric']['load_kW']['boiler'] + R['7_1_electric']['load_kW']['sheathed_heaters']
+                                 + R['7_1_electric']['load_kW']['joule_preheat_450_650']) * scale
+                                + Qrad_lit / EFF['cracker']) / EFF['power_conv'],
+    electric_grid_literature_kW_total_ratio_basis=(R['7_1_electric']['load_kW']['grid']) * (Qrad_lit + Qconv_lit) / Q_tot)
 
 # ---------------------------------------------------------------- 2b. Dilution-steam ratio 0.3 (full re-run of the model)
 src = open(os.path.join(HERE, 'furnace_model.py')).read()
@@ -299,10 +302,16 @@ def ua_section(Th_in, Tc_in, Tc_out, duty):
 
 
 Q_mix = ns['Q_mix']
-htc = ua_section(COT, Tmix, XOT, Q_mix)
+# The Joule trim heater (QH_min) follows the exchanger, so the exchanger carries Q_mix - QH_min only
+Q_htc = Q_mix - e2['QH_min_kW']
+T_htc_out = __import__('scipy.optimize', fromlist=['brentq']).brentq(
+    lambda T: H(feed, T) / 1e3 - H(feed, Tmix) / 1e3 - Q_htc, Tmix, XOT)
+htc = ua_section(COT, Tmix, T_htc_out, Q_htc)
+htc['trim_process_kW'] = e2['QH_min_kW']
+htc_trim_upstream_basis = ua_section(COT, Tmix, XOT, Q_mix)     # previous (double-counted) basis, kept for reference
 # residence time of cracked gas in the first exchanger pass while above 650 C is not modelled (see text)
 out_json['E2_interchange'] = dict(
-    pinch_30K=e2, sweep=e2_sweep, high_T_exchanger=htc,
+    pinch_30K=e2, sweep=e2_sweep, high_T_exchanger=htc, high_T_exchanger_old_basis=htc_trim_upstream_basis,
     grid_kW=grid_e2, cracker_kW=cr, trim_heater_kW=trim, MWh_y=E_e2, MWh_per_t=E_e2 / 50000,
     breakeven_CI_fuel_basis=CO2_fired / E_e2, breakeven_price_fuel_basis=gas_cost / E_e2,
     site_basis=site_breakeven(grid_e2, e2['recovered_kW']),
@@ -425,6 +434,25 @@ out_json['H1_hybrid']['ideal']['fuel_equivalent_basis'] = dict(
     H2_burned_t_y=h1_ideal['fuel_LHV_kW'] / (LHV_mol['H2'] / MW['H2'] / 3.6) * hours / 1e3,
     CO2_equivalent_t_y=co2_eq, cost_equivalent_USD_y=cost_eq,
     breakeven_CI=(CO2_fired - co2_eq) / E_h1, breakeven_price=(gas_cost - cost_eq) / E_h1)
+# ---------------------------------------------------------------- value of the F1 convection steam (review scenario)
+# F1 exports HP steam from its convection section (Q_surplus). If the site needs that steam, an electric design
+# must replace it from a 90 % (LHV) gas boiler; this lowers each electric design's break-even.
+Q_sur = R['5_2_convection']['Q_surplus_kW']
+co2_F1_steam = Q_sur / ETA_BOILER * hours * co2_per_kWh_gas
+cost_F1_steam = Q_sur / ETA_BOILER * hours * USD_per_kWh_LHV_gas
+adj = {'E1': (R['7_1_electric']['load_kW']['grid'], cmp8['breakeven_grid_intensity_t_MWh'], cmp8['breakeven_grid_intensity_t_MWh']),
+       'E1q': (R['9_bonus']['grid_with_quench_steam_kW'], CO2_fired / (R['9_bonus']['grid_with_quench_steam_kW'] * hours / 1e3),
+               out_json['E2_interchange']['quench_steam_variant']['site_basis']['breakeven_CI']),
+       'E2': (grid_e2, CO2_fired / E_e2, out_json['E2_interchange']['site_basis']['breakeven_CI']),
+       'H1': (grid_h1, (CO2_fired - h1_ideal['CO2_t_y']) / E_h1, out_json['H1_hybrid']['ideal']['fuel_equivalent_basis']['breakeven_CI'])}
+steam_val = {}
+for k, (kw, plant, consistent) in adj.items():
+    Ek = kw * hours / 1e3
+    steam_val[k] = dict(grid_MW=kw / 1e3, plant_boundary=plant, consistent_basis=consistent,
+                        consistent_plus_F1_steam=consistent - co2_F1_steam / Ek)
+out_json['F1_steam_valuation'] = dict(Q_surplus_kW=Q_sur, boiler_gas_kW=Q_sur / ETA_BOILER, CO2_t_y=co2_F1_steam,
+                                      cost_USD_y=cost_F1_steam, designs=steam_val,
+                                      H1_literature_slate_plant=out_json['H1_hybrid']['literature']['breakeven_CI'])
 json.dump(out_json, open(os.path.join(HERE, 'literature_results.json'), 'w'), indent=1, default=float)
 
 # ---------------------------------------------------------------- printed summary

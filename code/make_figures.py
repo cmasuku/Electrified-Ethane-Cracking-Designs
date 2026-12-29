@@ -91,29 +91,30 @@ fig.text(0.5, -0.04, 'Labels give coils × legs per coil (24 legs of 13.1 m in a
 fig.tight_layout(w_pad=2.5)
 save(fig, 'fig3_parallel_coils_tmt_dp')
 
-# ------------------------------------------------------------------ Fig 4: flux profiles and TMT
-P = X['tmt_profiles']; A = X['linear_amplitude_sweep']
-names = ['Uniform 100', 'Two zones 120/80', 'Four zones 130/110/90/70', 'Linear 130 to 70']
-labels = ['Uniform, 100', 'Two zones, 120/80', 'Four zones, 130→70', 'Linear, 130→70']
+# ------------------------------------------------------------------ Fig 4: flux profiles and TMT (Joule-heated wall)
+CR = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))
+P = CR['fig4_profiles']; A = CR['amplitude_sweep']
+names = ['uniform 100', 'two zones equal-peak (Joule wall)', 'four zones equal-peak, one per leg (Joule wall)', 'linear +/-34 %']
+f2 = CR['equal_peak_fluxes']['2 zones Joule']; f4 = CR['equal_peak_fluxes']['4 zones Joule']
+labels = ['Uniform, 100', f'Two zones, {f2[0]:.0f}/{f2[1]:.0f}', f'One zone per leg, {f4[0]:.0f}→{f4[-1]:.0f}', 'Linear, ±34%']
 cl = [INK2, ORANGE, AQUA, BLUE]
-fig, axs = plt.subplots(1, 3, figsize=(W2, 2.45), gridspec_kw=dict(width_ratios=[1, 1.15, 1]))
+fig, axs = plt.subplots(1, 3, figsize=(W2, 2.75), gridspec_kw=dict(width_ratios=[1, 1.15, 1]))
 for n, l, c in zip(names, labels, cl):
     d = P[n]
-    axs[0].plot(d['z'], d['q'], color=c, label=l, drawstyle='default')
+    axs[0].plot(d['z'], d['q'], color=c, label=l)
     axs[1].plot(d['z'], d['TMT'], color=c, label=l)
-axs[1].plot(P['Uniform 100']['z'], P['Uniform 100']['Tgas'], color=INK2, lw=1, ls=':', label='Gas (uniform case)')
-axs[0].set_xlabel('Fractional coil length, $z$'); axs[0].set_ylabel('Outside heat flux (kW m$^{-2}$)'); axs[0].set_ylim(60, 140)
-axs[1].set_xlabel('Fractional coil length, $z$'); axs[1].set_ylabel('Temperature (°C)'); axs[1].set_ylim(640, 1080)
+axs[1].plot(P['uniform 100']['z'], P['uniform 100']['Tgas'], color=INK2, lw=1, ls=':')
+axs[0].set_xlabel('Fractional coil length, $z$'); axs[0].set_ylabel('Useful heat flux, outside area (kW m$^{-2}$)'); axs[0].set_ylim(60, 140)
+axs[1].set_xlabel('Fractional coil length, $z$'); axs[1].set_ylabel('Temperature (°C)'); axs[1].set_ylim(640, 1060)
 axs[1].axhline(1000, color=INK, lw=0.9, ls='--')
-axs[1].text(0.55, 700, 'Gas (uniform case)', fontsize=6.8, color=INK2, rotation=0)
-axs[0].legend(loc='lower left', fontsize=6.8)
-axs[2].plot(np.array(A['amplitude']) * 100, A['peak_TMT_C'], color=BLUE)
+axs[1].text(0.45, 690, 'Gas (uniform case)', fontsize=6.8, color=INK2)
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 1.0), ncol=4, fontsize=6.8)
+amp = np.array(A['amplitude']) * 100
+for k, c, ls, lab in [('external', INK2, '--', 'External flux'), ('joule', BLUE, '-', 'Joule wall'),
+                      ('joule_h_minus10', BLUE, ':', 'Joule wall, $h_i$ −10%')]:
+    axs[2].plot(amp, A[k], color=c, ls=ls, label=lab)
 axs[2].axhline(1000, color=INK, lw=0.9, ls='--')
-ok = np.array(A['peak_TMT_C']) < 1000; amp = np.array(A['amplitude']) * 100
-axs[2].axvspan(amp[ok].min(), amp[ok].max(), color=BLUE, alpha=0.08, lw=0)
-axs[2].plot([A['best_amplitude'] * 100], [A['best_peak_C']], 'o', ms=6, color=BLUE, mec='white', mew=1.2)
-axs[2].annotate(f"Minimum {A['best_peak_C']:.0f} °C\nat ±{A['best_amplitude']*100:.0f}%", (A['best_amplitude'] * 100, A['best_peak_C']),
-                xytext=(5, 1022), fontsize=7, color=INK, arrowprops=dict(arrowstyle='-', color=INK2, lw=0.8))
+axs[2].set_ylim(940, 1060); axs[2].legend(loc='upper center', fontsize=6.5)
 axs[2].set_xlabel('Linear flux amplitude, ±% of mean'); axs[2].set_ylabel('Peak tube-metal temperature (°C)')
 for a, s_ in zip(axs, '(a) (b) (c)'.split()): panel(a, s_)
 fig.tight_layout(w_pad=1.6)
@@ -125,7 +126,7 @@ MWh = R['7_1_electric']['load_kW']['MWh_y']; MWhq = Q['MWh_y']
 gas = cmp_['gas_cost_USD_y_HHV']; CO2 = R['5_1_combustion']['CO2_t_y']
 fig, axs = plt.subplots(1, 2, figsize=(W2, 2.6))
 p = np.linspace(0, 100, 201)
-axs[0].plot(p, MWh * p / 1e6, color=BLUE, label='Electric, base case')
+axs[0].plot(p, MWh * p / 1e6, color=BLUE, label='Electric, base case (no charge on power)')
 axs[0].plot(p, MWhq * p / 1e6, color=BLUE, ls='--', label='Electric, steam from quench')
 for cp, ls, txt in [(0, '-', 'Gas, no CO$_2$ price'), (100, '-.', 'Gas + 100 \\$/t CO$_2$'), (234.4, ':', 'Gas + 234 \\$/t CO$_2$')]:
     v = (gas + cp * CO2) / 1e6
@@ -164,25 +165,26 @@ ax.plot(Hc + 0.0, cc['T_cold_C'], color=BLUE, label='Feed preparation (water, et
 ax.axvspan(Hh.max(), Hc.max(), color=GRID, alpha=0.9, lw=0)
 ax.text((Hh.max() + Hc.max()) / 2, 300, f'Electric trim\n{qh:.2f} MW', fontsize=6.8, ha='center', color=INK, rotation=90, va='center')
 ax.set_xlabel('Heat flow (MW)'); ax.set_ylabel('Temperature (°C)')
-ax.set_xlim(0, 11.5); ax.set_ylim(0, 900); ax.legend(loc='upper left', fontsize=6.8)
+ax.set_xlim(0, 11.5); ax.set_ylim(0, 1100); ax.legend(loc='upper left', fontsize=6.5)
 ax = axs[1]
 cmpL = R['8_comparison']; CO2f = R['5_1_combustion']['CO2_t_y']; hrs = 8000
 E1q = R['9_bonus']['grid_with_quench_steam_kW']
+SV = L['F1_steam_valuation']['designs']
 names = ['E1 electric (base)', 'E1 at steam ratio 0.3', 'E1q quench steam', 'E2 interchange', 'H1 hybrid']
-plant = [cmpL['breakeven_grid_intensity_t_MWh'], L['steam_ratio']['0.3']['breakeven_CI'], CO2f / (E1q * hrs / 1e3),
-         e2['breakeven_CI_fuel_basis'], L['H1_hybrid']['ideal']['breakeven_CI']]
-cons = [cmpL['breakeven_grid_intensity_t_MWh'], L['steam_ratio']['0.3']['breakeven_CI'],
-        e2['quench_steam_variant']['site_basis']['breakeven_CI'], e2['site_basis']['breakeven_CI'],
-        L['H1_hybrid']['ideal']['fuel_equivalent_basis']['breakeven_CI']]
+plant = [SV['E1']['plant_boundary'], CO2f / (L['steam_ratio']['0.3']['grid_MW'] * 1e3 * hrs / 1e3), SV['E1q']['plant_boundary'],
+         SV['E2']['plant_boundary'], SV['H1']['plant_boundary']]
+cons = [SV['E1']['consistent_basis'], plant[1], SV['E1q']['consistent_basis'], SV['E2']['consistent_basis'], SV['H1']['consistent_basis']]
+st = [SV['E1']['consistent_plus_F1_steam'], np.nan, SV['E1q']['consistent_plus_F1_steam'], SV['E2']['consistent_plus_F1_steam'],
+      SV['H1']['consistent_plus_F1_steam']]
 y = np.arange(len(names))[::-1]
-ax.barh(y + 0.19, plant, height=0.36, color=BLUE, edgecolor='white', linewidth=1, label='Plant boundary only')
-ax.barh(y - 0.19, cons, height=0.36, color=ORANGE, edgecolor='white', linewidth=1, label='Steam and H$_2$ valued as fuel')
-for yi, a, b in zip(y, plant, cons):
-    ax.text(a + 0.005, yi + 0.19, f'{a:.2f}', va='center', fontsize=6.8, color=INK)
-    ax.text(b + 0.005, yi - 0.19, f'{b:.2f}', va='center', fontsize=6.8, color=INK)
+for off, vals, c, lab in [(0.27, plant, BLUE, 'Plant boundary only'), (0.0, cons, ORANGE, 'Steam, H$_2$ as fuel'),
+                          (-0.27, st, AQUA, '+ F1 steam replaced')]:
+    ax.barh(y + off, vals, height=0.26, color=c, edgecolor='white', linewidth=0.8, label=lab)
+    for yi, v in zip(y, vals):
+        if np.isfinite(v): ax.text(v + 0.005, yi + off, f'{v:.2f}', va='center', fontsize=6.2, color=INK)
 ax.set_yticks(y); ax.set_yticklabels(names); ax.grid(axis='y', visible=False)
-ax.set_xlabel('Break-even grid intensity vs gas-fired F1 (t CO$_2$ MWh$^{-1}$)'); ax.set_xlim(0, 0.5)
-ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.2), ncol=2, fontsize=6.8)
+ax.set_xlabel('Break-even grid intensity vs gas-fired F1 (t CO$_2$ MWh$^{-1}$)'); ax.set_xlim(0, 0.62)
+ax.set_xlim(0, 0.62); ax.legend(loc='upper right', fontsize=6.5, handlelength=1.0, framealpha=0.95)
 panel(axs[0], '(a)'); panel(axs[1], '(b)')
 fig.tight_layout(w_pad=3)
 save(fig, 'fig7_new_designs')
