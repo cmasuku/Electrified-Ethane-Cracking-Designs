@@ -1,4 +1,4 @@
-# Code for the Manuscript: Electrifying an Ethane Cracking Furnace at Equal Duty: Comparison of Conceptual Designs
+# Electrifying an Ethane Cracking Furnace at Equal Duty: Comparison of Conceptual Designs
 
 | `code/furnace_model.py` | The design-basis model; writes `furnace_model_results.json` |
 | `code/extended_analysis.py` | Sweeps and screening checks (crossover temperature and flux compatibility, parallel coils, flux profiles, radiant-source temperature, reactor heating architectures, carbon-charge break-even, electrical supply, quench integration); writes `extended_results.json` |
