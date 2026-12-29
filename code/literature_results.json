@@ -161,7 +161,7 @@
    "grid_MW": 24.2016760574779,
    "breakeven_CI": 0.23216130080685896,
    "breakeven_price": 15.584211149999303,
-   "dilution_steam_kW": 3760.1156207147333
+   "dilution_steam_kW": 3760.1156207147324
   },
   "0.3": {
    "Q_feed_prep_kW": 8429.624144113195,
@@ -178,10 +178,10 @@
    "best_profile_TMT_C": 993.3297613711127,
    "fired_LHV_MW": 27.829112661532317,
    "CO2_t_y": 43949.83300503416,
-   "grid_MW": 21.714381730258776,
-   "breakeven_CI": 0.25299956470663926,
-   "breakeven_price": 16.98301406626893,
-   "dilution_steam_kW": 2256.06937242884
+   "grid_MW": 21.71438173025878,
+   "breakeven_CI": 0.2529995647066392,
+   "breakeven_price": 16.983014066268925,
+   "dilution_steam_kW": 2256.0693724288394
   }
  },
  "eta_sensitivity": [
@@ -213,9 +213,9 @@
  "E2_interchange": {
   "pinch_30K": {
    "dTmin_K": 30,
-   "QH_min_kW": 910.5181175625669,
-   "QC_min_kW": 1.8189894035458565e-12,
-   "recovered_kW": 9635.093477617504,
+   "QH_min_kW": 910.5181175625663,
+   "QC_min_kW": 0.0,
+   "recovered_kW": 9635.093477617505,
    "T_pinch_shifted_C": 40.0,
    "T_pinch_hot_C": 55.0,
    "T_pinch_cold_C": 25.0,
@@ -225,9 +225,9 @@
   "sweep": [
    {
     "dTmin_K": 10,
-    "QH_min_kW": 910.5181175625669,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625663,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 30.0,
     "T_pinch_hot_C": 35.0,
     "T_pinch_cold_C": 25.0,
@@ -236,9 +236,9 @@
    },
    {
     "dTmin_K": 20,
-    "QH_min_kW": 910.5181175625669,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625663,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 35.0,
     "T_pinch_hot_C": 45.0,
     "T_pinch_cold_C": 25.0,
@@ -247,9 +247,9 @@
    },
    {
     "dTmin_K": 30,
-    "QH_min_kW": 910.5181175625669,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625663,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 40.0,
     "T_pinch_hot_C": 55.0,
     "T_pinch_cold_C": 25.0,
@@ -258,9 +258,9 @@
    },
    {
     "dTmin_K": 40,
-    "QH_min_kW": 910.5181175625669,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625663,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 45.0,
     "T_pinch_hot_C": 65.0,
     "T_pinch_cold_C": 25.0,
@@ -269,9 +269,9 @@
    },
    {
     "dTmin_K": 50,
-    "QH_min_kW": 910.5181175625669,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625663,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 50.0,
     "T_pinch_hot_C": 75.0,
     "T_pinch_cold_C": 25.0,
@@ -280,9 +280,9 @@
    },
    {
     "dTmin_K": 75,
-    "QH_min_kW": 910.5181175625678,
-    "QC_min_kW": 1.8189894035458565e-12,
-    "recovered_kW": 9635.093477617504,
+    "QH_min_kW": 910.5181175625665,
+    "QC_min_kW": 0.0,
+    "recovered_kW": 9635.093477617505,
     "T_pinch_shifted_C": 62.5,
     "T_pinch_hot_C": 100.0,
     "T_pinch_cold_C": 25.0,
@@ -291,9 +291,9 @@
    },
    {
     "dTmin_K": 100,
-    "QH_min_kW": 960.0940184085032,
-    "QC_min_kW": 49.57590084593721,
-    "recovered_kW": 9585.517576771568,
+    "QH_min_kW": 960.0940184085019,
+    "QC_min_kW": 49.575900845935394,
+    "recovered_kW": 9585.51757677157,
     "T_pinch_shifted_C": 75.0,
     "T_pinch_hot_C": 125.0,
     "T_pinch_cold_C": 25.0,
@@ -310,24 +310,24 @@
    "LMTD_K": 237.50977126366047,
    "UA_kW_K": 24.760349707496506
   },
-  "grid_kW": 14145.783415056385,
+  "grid_kW": 14145.783415056383,
   "cracker_kW": 12924.18927504127,
-  "trim_heater_kW": 938.6784717139865,
-  "MWh_y": 113166.26732045108,
+  "trim_heater_kW": 938.6784717139859,
+  "MWh_y": 113166.26732045106,
   "MWh_per_t": 2.2633253464090215,
-  "breakeven_CI_fuel_basis": 0.3971991108834524,
-  "breakeven_price_fuel_basis": 26.66264700915576,
+  "breakeven_CI_fuel_basis": 0.39719911088345244,
+  "breakeven_price_fuel_basis": 26.662647009155762,
   "site_basis": {
-   "boiler_gas_kW": 10705.659419575004,
+   "boiler_gas_kW": 10705.659419575006,
    "boiler_CO2_t_y": 16907.184552437157,
-   "breakeven_CI": 0.24779783652170856,
+   "breakeven_CI": 0.2477978365217086,
    "breakeven_price": 16.633839461814492
   },
   "quench_steam_variant": {
    "grid_kW": 20326.067295661025,
    "site_basis": {
-    "boiler_gas_kW": 4177.906245238592,
-    "boiler_CO2_t_y": 6598.064552835625,
+    "boiler_gas_kW": 4177.9062452385915,
+    "boiler_CO2_t_y": 6598.0645528356235,
     "breakeven_CI": 0.23585155241167502,
     "breakeven_price": 15.831925390082413
    }
@@ -1659,7 +1659,7 @@
    "breakeven_CI": 0.3750155881345729
   }
  },
- "switch_CI_E2_vs_F2_t_MWh": 0.15581171705666363,
+ "switch_CI_E2_vs_F2_t_MWh": 0.15581171705666366,
  "P1_PCEC": {
   "ethylene_mol_s": 61.88461934523103,
   "current_MA": 11.941874995049233,
@@ -1700,8 +1700,8 @@
    "store_MWh": 341.4779305671052
   },
   "E2 interchange": {
-   "grid_MW": 14.145783415056385,
-   "store_MWh": 237.64916137294722
+   "grid_MW": 14.145783415056384,
+   "store_MWh": 237.6491613729472
   },
   "H1 hybrid": {
    "grid_MW": 13.18794823983803,
@@ -1740,11 +1740,11 @@
   },
   {
    "design": "E2 interchange",
-   "grid_MW": 14.145783415056385,
+   "grid_MW": 14.145783415056384,
    "CO2_t_y": 0.0,
    "H2_export_t_y": 3593.0705068795896,
-   "breakeven_CI": 0.3971991108834524,
-   "breakeven_price": 26.66264700915576
+   "breakeven_CI": 0.39719911088345244,
+   "breakeven_price": 26.662647009155762
   },
   {
    "design": "H1 hybrid",
@@ -1770,8 +1770,8 @@
     "H2_export_t_y": 3593.0705068795896
    },
    "E2": {
-    "breakeven_CI": 0.15581171705666363,
-    "breakeven_price": 10.459119111651944,
+    "breakeven_CI": 0.15581171705666366,
+    "breakeven_price": 10.459119111651946,
     "H2_export_t_y": 3593.0705068795896
    },
    "H1": {

@@ -2505,6 +2505,6 @@
  "electrical_supply": {
   "apparent_MVA_pf095": 25.475448481555684,
   "bus_current_13p8kV_A": 1065.8157274313492,
-  "electrode_boiler_current_6p6kV_A": 332.24728585916256
+  "electrode_boiler_current_6p6kV_A": 332.24728585916245
  }
 }
