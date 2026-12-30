@@ -34,7 +34,7 @@
    "z_peak_joule": 0.499375,
    "peak_joule_adiabatic_C": 999.2558724634324,
    "peak_joule_h_minus10_C": 1018.9994336492861,
-   "peak_joule_local_balance_C": 1057.3388897736281,
+   "peak_joule_local_balance_C": 1057.3388897736284,
    "margin_joule_K": 2.6058918158463484
   },
   {
@@ -48,7 +48,7 @@
    "z_peak_joule": 0.999375,
    "peak_joule_adiabatic_C": 994.2376782021092,
    "peak_joule_h_minus10_C": 1006.2312993886093,
-   "peak_joule_local_balance_C": 1031.8528358384815,
+   "peak_joule_local_balance_C": 1031.8528358384817,
    "margin_joule_K": 7.072792882422959
   },
   {
@@ -62,7 +62,7 @@
    "z_peak_joule": 0.499375,
    "peak_joule_adiabatic_C": 991.6263526275613,
    "peak_joule_h_minus10_C": 1010.9386142889839,
-   "peak_joule_local_balance_C": 1042.394024921463,
+   "peak_joule_local_balance_C": 1042.3940249214631,
    "margin_joule_K": 10.194741276160698
   },
   {
@@ -78,7 +78,7 @@
    "z_peak_joule": 0.499375,
    "peak_joule_adiabatic_C": 980.1512164248131,
    "peak_joule_h_minus10_C": 1002.7846785056945,
-   "peak_joule_local_balance_C": 1038.3893807582822,
+   "peak_joule_local_balance_C": 1038.3893807582824,
    "margin_joule_K": 21.5554008311924
   },
   {
@@ -94,7 +94,7 @@
    "z_peak_joule": 0.999375,
    "peak_joule_adiabatic_C": 975.8925878172216,
    "peak_joule_h_minus10_C": 998.8246383126256,
-   "peak_joule_local_balance_C": 1029.564272245086,
+   "peak_joule_local_balance_C": 1029.5642722450862,
    "margin_joule_K": 26.101683471997944
   },
   {

@@ -1,6 +1,6 @@
 """Bore sensitivity of the Joule-heated coil (Section 3.4, Table bore).
 
-Suggested by C. M. Masuku (review follow-up, Dec 2026); recomputed here on the paper's own basis:
+Computed on the paper's own basis:
 Cantera properties and Dittus-Boelter h at the actual bore, the same pressure-drop, residence-time,
 wall (heat generated in the wall, 6 % outer loss), equal-peak zoning and supply-rating methods as
 furnace_model.py and coil_revision.py. For each bore and wall the coil count is the smallest with

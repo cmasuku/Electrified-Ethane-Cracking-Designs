@@ -77,7 +77,7 @@ lab = [f"{a['coils']}×{a['legs_per_coil']}" for a in pc]
 fig, axs = plt.subplots(1, 2, figsize=(W2, 2.5))
 _wr = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))['wall_rise_K_at_100kWm2']
 TJ = [t - (_wr['external'] - _wr['joule_6pct_loss']) for t in T]   # same film, wall term with heat generated in the wall
-axs[0].plot(G, TJ, '--', color=AQUA, marker='s', ms=3.5, mec='white', mew=0.8, label='Heat generated in the wall (Joule)')
+axs[0].plot(G, TJ, ls=(0, (4, 2)), color=AQUA, marker='s', ms=3.5, mec='white', mew=0.8, label='Heat generated in the wall (Joule)')
 for ax, y, yl in [(axs[0], T, 'Outlet tube-metal temperature (°C)'), (axs[1], dP, 'Coil pressure drop (bar)')]:
     ax.plot(G, y, '-', color=BLUE, marker='o', ms=4.5, mec='white', mew=1, label='Heat entering at the outer surface' if ax is axs[0] else None)
     off = (4, 4) if ax is axs[0] else (6, -10)
@@ -85,7 +85,7 @@ for ax, y, yl in [(axs[0], T, 'Outlet tube-metal temperature (°C)'), (axs[1], d
         ax.annotate(l, (g, v), xytext=off, textcoords='offset points', fontsize=6.8, color=INK2)
     i6 = lab.index('6×4'); ax.plot([G[i6]], [y[i6]], 'o', ms=7, color=ORANGE, mec='white', mew=1.2, zorder=5)
     ax.set_xlabel('Mass flux, $G$ (kg m$^{-2}$ s$^{-1}$)'); ax.set_ylabel(yl)
-axs[0].axhline(1000, color=INK, lw=0.9, ls='--', label='Design limit 1000 °C')
+axs[0].axhline(1000, color=INK, lw=0.9, ls=(0, (1, 1.5)), label='Clean-tube design target 1000 °C')
 axs[0].legend(loc='upper right', fontsize=6.3, framealpha=0.95, handlelength=1.8)
 axs[1].set_yscale('log'); axs[1].set_ylim(4e-3, 40); axs[1].axhline(1.0, color=INK, lw=0.9, ls='--')
 axs[1].text(285, 0.75, 'About 1 bar\n(coil inlet ≈ 3.5 bara)', fontsize=7, color=INK, ha='right', va='top')
@@ -95,32 +95,34 @@ fig.text(0.5, -0.04, 'Uniform flux 100 kW/m$^2$. Labels give coils × legs per c
 fig.tight_layout(w_pad=2.5)
 save(fig, 'fig3_parallel_coils_tmt_dp')
 
-# ------------------------------------------------------------------ Fig 4: flux profiles and TMT (Joule-heated wall)
+# ------------------------------------------------------------------ Fig 4: flux profiles and TMT in the kinetic coil model (Joule-heated wall)
 CR = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))
-P = CR['fig4_profiles']; A = CR['amplitude_sweep']
-names = ['uniform 100', 'two zones equal-peak (Joule wall)', 'four zones equal-peak, one per leg (Joule wall)', 'linear +/-34 %']
-f2 = CR['equal_peak_fluxes']['2 zones Joule']; f4 = CR['equal_peak_fluxes']['4 zones Joule']
-labels = ['Uniform, 100', f'Two zones, {f2[0]:.0f}/{f2[1]:.0f}', f'One zone per leg, {f4[0]:.0f}→{f4[-1]:.0f}', 'Linear, ±34%']
-cl = [INK2, ORANGE, AQUA, BLUE]
+KC = json.load(open(os.path.join(HERE, 'kinetic_coil_results.json')))
+P = KC['profiles']; A = KC['amplitude_sweep']; As = CR['amplitude_sweep']; FX = KC['fluxes']
+f4s = CR['equal_peak_fluxes']['4 zones Joule']; f2 = FX['two_zone']; fi = FX['four_zone_in_phase']
+names = ['uniform', 'screening4', 'two_zone', 'in_phase']
+labels = ['Uniform, 100', 'One zone per leg, screening ' + '/'.join(f'{x:.0f}' for x in f4s),
+          f'Two zones (selected), {f2[0]:.0f}/{f2[1]:.0f}', 'One zone per leg, in phase ' + '/'.join(f'{x:.0f}' for x in fi)]
+cl = [INK2, ORANGE, BLUE, GREEN]
 fig, axs = plt.subplots(1, 3, figsize=(W2, 2.75), gridspec_kw=dict(width_ratios=[1, 1.15, 1]))
 for n, l, c in zip(names, labels, cl):
     d = P[n]
     axs[0].plot(d['z'], d['q'], color=c, label=l)
     axs[1].plot(d['z'], d['TMT'], color=c, label=l)
-axs[1].plot(P['uniform 100']['z'], P['uniform 100']['Tgas'], color=INK2, lw=1, ls=':')
+axs[1].plot(P['two_zone']['z'], P['two_zone']['Tg'], color=BLUE, lw=1, ls=':')
 axs[0].set_xlabel('Fractional coil length, $z$'); axs[0].set_ylabel('Useful heat flux, outside area (kW m$^{-2}$)'); axs[0].set_ylim(60, 140)
-axs[1].set_xlabel('Fractional coil length, $z$'); axs[1].set_ylabel('Temperature (°C)'); axs[1].set_ylim(640, 1060)
-axs[1].axhline(1000, color=INK, lw=0.9, ls='--')
-axs[1].text(0.45, 690, 'Gas (uniform case)', fontsize=6.8, color=INK2)
-fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 1.0), ncol=4, fontsize=6.8)
-amp = np.array(A['amplitude']) * 100
-for k, c, ls, lab in [('external', INK2, '--', 'External flux'), ('joule', BLUE, '-', 'Joule wall'),
-                      ('joule_h_minus10', BLUE, ':', 'Joule wall, $h_i$ −10%')]:
-    axs[2].plot(amp, A[k], color=c, ls=ls, label=lab)
-axs[2].axhline(1000, color=INK, lw=0.9, ls='--')
-axs[2].set_ylim(940, 1060); axs[2].legend(loc='upper center', fontsize=6.5)
+axs[1].set_xlabel('Fractional coil length, $z$'); axs[1].set_ylabel('Temperature (°C)'); axs[1].set_ylim(640, 1120)
+for ax_ in axs[1:]:
+    ax_.axhline(1000, color=INK, lw=0.9, ls='--'); ax_.axhline(1100, color=INK, lw=0.9)
+axs[1].text(0.40, 760, 'Gas (two zones)', fontsize=6.8, color=BLUE)
+fig.legend(*axs[0].get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.36, 1.0), ncol=2, fontsize=6.8)
+amp = np.array(A['a']) * 100; amps = np.array(As['amplitude']) * 100
+axs[2].fill_between(amp, A['double'], A['half'], color=BLUE, alpha=0.15, lw=0, label='Rate constant ×0.5 to ×2')
+axs[2].plot(amp, A['nominal'], color=BLUE, ls='-', label='Kinetic model')
+axs[2].plot(amps, As['joule'], color=INK2, ls='--', label='Screening model')
+axs[2].set_xlim(-10, 40); axs[2].set_ylim(940, 1110); axs[2].legend(loc='upper left', bbox_to_anchor=(0, 0.88), fontsize=6.3)
 axs[2].set_xlabel('Linear flux amplitude, ±% of mean'); axs[2].set_ylabel('Peak tube-metal temperature (°C)')
-for a, s_ in zip(axs, '(a) (b) (c)'.split()): panel(a, s_)
+for a_, s_ in zip(axs, '(a) (b) (c)'.split()): panel(a_, s_)
 fig.tight_layout(w_pad=1.6)
 save(fig, 'fig4_flux_profiles_tmt')
 
@@ -141,7 +143,7 @@ axs[0].annotate(f'{pb:.1f} \\$/MWh', (pb, gas / 1e6), xytext=(22, 1.0), fontsize
 axs[0].plot([70], [MWh * 70 / 1e6], 's', ms=5, color=BLUE, mec='white', mew=1)
 axs[0].annotate('Assumed\n70 \\$/MWh', (70, MWh * 70 / 1e6), xytext=(82, 8.6), fontsize=7, arrowprops=dict(arrowstyle='-', color=INK2, lw=0.8))
 axs[0].set_xlabel('Electricity price (\\$ MWh$^{-1}$)'); axs[0].set_ylabel('Annual energy cost (M\\$ y$^{-1}$)')
-axs[0].set_xlim(0, 100); axs[0].set_ylim(0, 20); axs[0].legend(loc='upper left', fontsize=6.8)
+axs[0].set_xlim(0, 100); axs[0].set_ylim(0, 20); axs[0].legend(loc='lower left', bbox_to_anchor=(0, 1.02), fontsize=6.8, ncol=1)
 gi = np.linspace(0, 0.8, 161)
 axs[1].plot(gi, MWh * gi / 1e3, color=BLUE, label='Electric, base case')
 axs[1].plot(gi, MWhq * gi / 1e3, color=BLUE, ls='--', label='Electric, steam from quench')
@@ -152,7 +154,7 @@ for b, xy in [(cmp_['breakeven_grid_intensity_t_MWh'], (0.12, 72)), (Q['breakeve
                     arrowprops=dict(arrowstyle='-', color=INK2, lw=0.8))
 axs[1].axvline(0.37, color=INK2, lw=0.8, ls=':'); axs[1].text(0.38, 5, 'US average\n≈0.37 (assumed)', fontsize=6.8, color=INK2)
 axs[1].set_xlabel('Grid carbon intensity (t CO$_2$ MWh$^{-1}$)'); axs[1].set_ylabel('CO$_2$ emissions (kt y$^{-1}$)')
-axs[1].set_xlim(0, 0.8); axs[1].set_ylim(0, 140); axs[1].legend(loc='upper left', fontsize=6.8)
+axs[1].set_xlim(0, 0.8); axs[1].set_ylim(0, 140); axs[1].legend(loc='lower left', bbox_to_anchor=(0, 1.02), fontsize=6.8, ncol=1)
 panel(axs[0], '(a)'); panel(axs[1], '(b)')
 fig.tight_layout(w_pad=7)
 save(fig, 'fig6_breakeven')

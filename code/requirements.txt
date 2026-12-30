@@ -3,3 +3,4 @@ scipy
 matplotlib
 cantera>=3.0
 CoolProp
+jupyter

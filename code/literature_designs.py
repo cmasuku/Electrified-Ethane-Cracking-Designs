@@ -434,7 +434,7 @@ out_json['H1_hybrid']['ideal']['fuel_equivalent_basis'] = dict(
     H2_burned_t_y=h1_ideal['fuel_LHV_kW'] / (LHV_mol['H2'] / MW['H2'] / 3.6) * hours / 1e3,
     CO2_equivalent_t_y=co2_eq, cost_equivalent_USD_y=cost_eq,
     breakeven_CI=(CO2_fired - co2_eq) / E_h1, breakeven_price=(gas_cost - cost_eq) / E_h1)
-# ---------------------------------------------------------------- value of the F1 convection steam (review scenario)
+# ---------------------------------------------------------------- value of the F1 convection steam (fullest basis of Table 16)
 # F1 exports HP steam from its convection section (Q_surplus). If the site needs that steam, an electric design
 # must replace it from a 90 % (LHV) gas boiler; this lowers each electric design's break-even.
 Q_sur = R['5_2_convection']['Q_surplus_kW']
@@ -453,7 +453,7 @@ for k, (kw, plant, consistent) in adj.items():
 out_json['F1_steam_valuation'] = dict(Q_surplus_kW=Q_sur, boiler_gas_kW=Q_sur / ETA_BOILER, CO2_t_y=co2_F1_steam,
                                       cost_USD_y=cost_F1_steam, designs=steam_val,
                                       H1_literature_slate_plant=out_json['H1_hybrid']['literature']['breakeven_CI'])
-# E2: which part of the recovered cracked-gas heat could have raised 41 bara steam (second review).
+# E2: which part of the recovered cracked-gas heat could have raised 41 bara steam (Section 3.11).
 CP_hp = CP.AbstractState('HEOS', 'Water'); CP_hp.update(CP.PQ_INPUTS, 41e5, 0); T_sat41 = CP_hp.T() - 273.15
 e2_steam = {}
 for label, Tcut in [('all heat down to 120 C', 120.0), ('full HP train, 105 C feedwater + 30 K', 135.0),
@@ -476,6 +476,90 @@ out_json['F1_steam_valuation']['E1_tie_fraction'] = ties
 # H1 with the literature slate against the base (ideal-slate) F1, for Table 16
 h1l = out_json['H1_hybrid']['literature']
 out_json['F1_steam_valuation']['H1_literature_slate_vs_base_F1'] = (CO2_fired - h1l['CO2_t_y']) / (h1l['grid_kW'] * hours / 1e3)
+
+# ---------------------------------------------------------------- robustness of the break-even range (Supplementary S4)
+# (a) Literature product slate on every basis, each design against F1 with the same slate. E2 is found again by the
+# problem table: hot stream = slate effluent (NASA data), cold streams = base streams scaled with the feed flow.
+f1_s = f0_lit; e_g = co2_per_kWh_gas; LD = R['7_1_electric']['load_kW']
+Q_quench = R['3_energy_balance']['Q_econ_kW'] + R['3_energy_balance']['Q_boil_kW']
+_wf = lit['GhasemiNaraghi2026']['slate_mass_frac']; _tot = sum(_wf.values())
+ef_s = {k: v / _tot * s_lit['ethane_through_coil_kgh'] for k, v in _wf.items()}; ef_s['H2O'] = s_lit['steam_kgh']
+hot_s = [('cracked gas, literature slate', COT, T_HOT_END, lambda T: Hn(ef_s, T))]
+cold_s = [(n, a, b, (lambda f: lambda T: scale * f(T))(f)) for n, a, b, f in cold_streams]
+e2_s = problem_table(30, hot=hot_s, cold=cold_s)
+g_s = {'E1': out_json['slate']['electric_grid_literature_kW']}
+g_s['E1q'] = g_s['E1'] - LD['boiler'] * scale / EFF['power_conv']
+g_s['E2'] = (Qrad_lit / EFF['cracker'] + e2_s['QH_min_kW'] / EFF['joule_preheat']) / EFF['power_conv']
+g_s['H1'] = grid_h1_lit
+heat_s = {'E1': 0.0, 'E1q': Q_quench * scale, 'E2': e2_s['recovered_kW'], 'H1': 0.0}      # replaced from the boiler
+fuel_s = {'E1': 0.0, 'E1q': 0.0, 'E2': 0.0, 'H1': h1_lit['fuel_LHV_kW']}                 # tail gas charged as natural gas
+g_b = {'E1': LD['grid'], 'E1q': R['9_bonus']['grid_with_quench_steam_kW'], 'E2': grid_e2, 'H1': grid_h1}
+heat_b = {'E1': 0.0, 'E1q': Q_quench, 'E2': e2['recovered_kW'], 'H1': 0.0}
+fuel_b = {'E1': 0.0, 'E1q': 0.0, 'E2': 0.0, 'H1': h1_ideal['fuel_LHV_kW']}
+
+
+def full_basis(co2_ref, surplus_kW, grid, heat, fuel, eta_b=ETA_BOILER, steam=True):
+    """Break-even (t/MWh) with quench heat and burned tail gas charged and, if steam, F1's HP steam replaced."""
+    return {k: (co2_ref - e_g * hours * (fuel[k] + (heat[k] + (surplus_kW if steam else 0.0)) / eta_b))
+            / (grid[k] * hours / 1e3) for k in grid}
+
+
+rob = {}
+ch, fu = (full_basis(f1_s['CO2_t_y'], f1_s['surplus_kW'], g_s, heat_s, fuel_s, steam=b) for b in (False, True))
+rob['slate'] = dict(F1_CO2_t_y=f1_s['CO2_t_y'], F1_surplus_kW=f1_s['surplus_kW'], E2_pinch=e2_s, designs={k: dict(
+    grid_MW=g_s[k] / 1e3, plant=(f1_s['CO2_t_y'] - (h1_lit['CO2_t_y'] if k == 'H1' else 0.0)) / (g_s[k] * hours / 1e3),
+    charged=ch[k], plus_F1_steam=fu[k]) for k in g_s})
+# (b) Efficiency of the gas boiler that supplies all the replaced steam
+rob['boiler_efficiency'] = {str(x): full_basis(CO2_fired, Q_sur, g_b, heat_b, fuel_b, eta_b=x) for x in (0.80, 0.85, 0.90, 0.95)}
+for k in g_b: assert abs(rob['boiler_efficiency']['0.9'][k] - steam_val[k]['consistent_plus_F1_steam']) < 1e-6, k
+# (c) Conversion efficiency of the low-voltage DC supply to the cracking coils (base 0.98, all other loads at 0.98)
+rob['dc_conversion'] = {}
+for x in (0.95, 0.96, 0.98):
+    g = {k: v + Q_rad / EFF['cracker'] * (1 / x - 1 / EFF['power_conv']) for k, v in g_b.items()}
+    rob['dc_conversion'][str(x)] = dict(grid_MW={k: v / 1e3 for k, v in g.items()},
+                                        plus_F1_steam=full_basis(CO2_fired, Q_sur, g, heat_b, fuel_b))
+# (d) Dilution steam raised at 5 bara instead of 3.5 bara: full re-run of the design model
+assert src.count('Ps = 3.5e5') == 1
+ns5 = {'__name__': '__ps5__', '__file__': os.path.join(HERE, 'furnace_model.py')}
+sys.argv = ['furnace_model.py', os.path.join(tempfile.mkdtemp(), 'ps5.json')]
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(src.replace('Ps = 3.5e5', 'Ps = 5.0e5'), 'furnace_model_ps5', 'exec'), ns5)
+R5 = ns5['R']
+_ps = lambda r: dict(Tsat_C=r['3_energy_balance']['Tsat_C'], Q_total_kW=r['3_energy_balance']['Q_total_kW'],
+                     dilution_steam_kW=r['3_energy_balance']['Q_econ_kW'] + r['3_energy_balance']['Q_boil_kW'],
+                     min_approach_K=r['5_2_convection']['min_approach_K'], grid_MW=r['7_1_electric']['load_kW']['grid'] / 1e3,
+                     breakeven_CI=r['8_comparison']['breakeven_grid_intensity_t_MWh'])
+rob['steam_pressure'] = {'3.5': _ps(R), '5.0': _ps(R5)}
+out_json['robustness'] = rob
+# ---------------------------------------------------------------- F2 with steam and H2 valued; electrode boilers
+# Against F2, the electric designs keep hydrogen that F2 burns. Valued as natural gas of the same LHV,
+# the hydrogen kept is a CO2 credit; quench steam displaced is charged as in the consistent basis vs F1.
+kg_per_h_per_kW_H2 = 1 / (LHV_mol['H2'] / MW['H2'] / 3.6)          # kg/h of H2 per kW LHV
+H2_LHV_total_kW = R['1_2_basis_and_balance']['mH2_kgh'] / kg_per_h_per_kW_H2
+steam_charge = {'E1': 0.0, 'E1q': out_json['E2_interchange']['quench_steam_variant']['site_basis']['boiler_CO2_t_y'],
+                'E2': out_json['E2_interchange']['site_basis']['boiler_CO2_t_y'], 'H1': 0.0}
+H2_kept_kW = {'E1': H2_LHV_total_kW, 'E1q': H2_LHV_total_kW, 'E2': H2_LHV_total_kW, 'H1': H2_LHV_total_kW - H2_LHV_used_H1}
+gridkW = {'E1': R['7_1_electric']['load_kW']['grid'], 'E1q': R['9_bonus']['grid_with_quench_steam_kW'], 'E2': grid_e2, 'H1': grid_h1}
+for k in vsF2:
+    E = gridkW[k] * hours / 1e3
+    credit = H2_kept_kW[k] * hours * co2_per_kWh_gas
+    vsF2[k]['H2_kept_LHV_kW'] = H2_kept_kW[k]
+    vsF2[k]['consistent_basis'] = (f2_ideal['CO2_t_y'] + credit - steam_charge[k]) / E
+out_json['vs_F2']['H2_LHV_total_kW'] = H2_LHV_total_kW
+out_json['switch_CI_E2_vs_F2_consistent_t_MWh'] = vsF2['E2']['consistent_basis']
+# Third basis with electrode boilers (99 %) instead of a gas boiler for every steam deficit
+ETA_EB = R['7_1_electric']['efficiencies'].get('boiler', 0.99) if isinstance(R['7_1_electric'].get('efficiencies'), dict) else 0.99
+steam_deficit_kW = {'E1': Q_sur, 'E1q': Q_sur + R['3_energy_balance']['Q_econ_kW'] + R['3_energy_balance']['Q_boil_kW'],
+                    'E2': Q_sur + out_json['E2_interchange']['pinch_30K']['recovered_kW'], 'H1': Q_sur}
+eb = {}
+for k in steam_deficit_kW:
+    E = (gridkW[k] + steam_deficit_kW[k] / ETA_EB / EFF['power_conv']) * hours / 1e3
+    h2c = out_json['H1_hybrid']['ideal']['fuel_equivalent_basis']['CO2_equivalent_t_y'] if k == 'H1' else 0.0
+    eb[k] = dict(extra_grid_kW=steam_deficit_kW[k] / ETA_EB / EFF['power_conv'], breakeven_CI=(CO2_fired - h2c) / E)
+out_json['F1_steam_valuation']['electrode_boiler'] = dict(eta=ETA_EB, designs=eb,
+    gas_boiler_t_per_MWh_steam=co2_per_kWh_gas / ETA_BOILER * 1e3)
+print('vs F2 consistent', {k: round(v['consistent_basis'], 3) for k, v in vsF2.items()}, 'H2 LHV kW', round(H2_LHV_total_kW))
+print('electrode boiler third basis', {k: round(v['breakeven_CI'], 3) for k, v in eb.items()}, 'gas boiler t/MWh steam', round(co2_per_kWh_gas / ETA_BOILER * 1e3, 3))
 json.dump(out_json, open(os.path.join(HERE, 'literature_results.json'), 'w'), indent=1, default=float)
 
 # ---------------------------------------------------------------- printed summary
