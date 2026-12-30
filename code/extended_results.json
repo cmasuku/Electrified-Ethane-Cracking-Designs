@@ -2391,10 +2391,10 @@
   "best_peak_C": 984.2207392640256
  },
  "quench_integrated": {
-  "grid_kW": 20326.067295661025,
-  "MWh_y": 162608.5383652882,
-  "breakeven_grid_intensity_t_MWh": 0.2764279244716314,
-  "breakeven_power_price_USD_MWh": 18.55568144970822
+  "grid_kW": 20326.067295661014,
+  "MWh_y": 162608.5383652881,
+  "breakeven_grid_intensity_t_MWh": 0.27642792447163156,
+  "breakeven_power_price_USD_MWh": 18.55568144970823
  },
  "flux_tau_compatibility": [
   {
@@ -2505,6 +2505,6 @@
  "electrical_supply": {
   "apparent_MVA_pf095": 25.475448481555684,
   "bus_current_13p8kV_A": 1065.8157274313492,
-  "electrode_boiler_current_6p6kV_A": 332.24728585916245
+  "electrode_boiler_current_6p6kV_A": 332.2472858591635
  }
 }

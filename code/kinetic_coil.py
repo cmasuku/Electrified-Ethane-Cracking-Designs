@@ -8,8 +8,8 @@ Solves, along one coil path of the furnace in furnace_model.py,
 for a prescribed useful-flux profile q''(x), and adds the film, wall and (optional) coke temperature
 rises to get the TMT. The inlet pressure is found by iteration so that the outlet is at 2.5 bara.
 
-Kinetics: molecular scheme of Sundaram and Froment (1977) for ethane, with the parameters as tabulated by
-Gundur (2015) from Froment and Bischoff (1979). First-order constants in 1/s, second-order in m3/(kmol s).
+Kinetics: molecular scheme of Sundaram and Froment (1977) for ethane, with the parameters of their
+Tables 3 and 7 (also tabulated by Gundur, 2015). First-order constants in 1/s, second-order in m3/(kmol s).
   scheme='primary'  C2H6 <=> C2H4 + H2 only (the 100 % selective basis of the paper)
   scheme='full'     five reactions, plus propane decomposition (Sundaram and Froment, 1977)
 Reverse rates come from the equilibrium constants of the thermodynamic data, not from fitted reverse constants.
@@ -325,7 +325,7 @@ def validation():
        2.35 bar at the inlet; outlet about 1112.6 K (model there, 6 K from the plant), conversion about 62 %. Flux and outlet
        pressure are not tabulated, so a uniform flux is set to reproduce the outlet temperature, a linear pressure profile is
        imposed for outlet pressures of 1.4 to 2.0 bar, and conversion and dry composition are predicted.
-    2. Plant yields at 65.8 % conversion from Yancheshmeh et al. (2013), as tabulated by Moreira (2015): the full scheme
+    2. Plant yields at 65.8 % conversion from Shokrollahi Yancheshmeh et al. (2013), Table 8: the full scheme
        on the paper's coil, read at the same conversion."""
     n = 2027.9 / 3600 / MW[0]; F = (n, 0.4 * 2027.9 / 3600 / MW[3])
     def dry(Fo):

@@ -1,5 +1,6 @@
 """Sensitivity checks on the kinetic coil model: ethylene output of the kinetic cases, TMT at equal production,
-coke with the bore narrowing (pressure head), a higher coke conductivity, and the emissions examples.
+coke with the bore narrowing (pressure head), other coke conductivities, radiative exchange,
+the wall temperatures of a plant coil, and the emissions examples.
 Run after kinetic_coil.py and literature_designs.py; writes sensitivity_checks_results.json."""
 import os, json
 import numpy as np
@@ -53,10 +54,10 @@ for b in KC['bores']:
             r = at(d); row[f'at_{1e3*d:.2f}mm'] = dict(dp=r['dp_bar'], p_in=r['p_in'], peak=r['peak'])
     co.append(row)
 R['coke_hydraulic'] = co
-# 4. thermal-only coke allowance with a higher conductivity
+# 4. thermal-only coke allowance with other conductivities
 r = solve(base, prof['two zones (selected)'])
 f = lambda d, k: float(np.max(r['TMT'] + 1e3 * (base.Do / 2) * np.log(base.Di / 2 / (base.Di / 2 - d)) / k * r['q'])) - 1100
-R['coke_conductivity'] = {str(k): 1e3 * brentq(lambda d: f(d, k), 0, 0.02) for k in (6.46, 9.6)}
+R['coke_conductivity'] = {str(k): 1e3 * brentq(lambda d: f(d, k), 0, 0.02) for k in (5.5, 6.46, 9.6)}
 # 5. coke to a lower TMT limit (1030, 1050 C), gas side fixed and with the bore narrowed
 lim = {}
 for n, p in (('uniform', zones(1)), ('two zones (selected)', zones(*f2))):
@@ -77,5 +78,36 @@ sw = {}
 for eta in (0.90, 0.92, 1.00):
     sw[str(eta)] = {k: v['consistent_plus_F1_steam'] * v['grid_MW'] / (v['grid_MW'] + Q / ETA_SUP * (1 / eta - 1 / 0.92)) for k, v in SV.items()}
 R['heater_efficiency_sweep'] = sw
+# 7. radiative exchange between hotter and colder parts of the coil. The prescribed profile is read as the heat
+# released in the wall; each part also exchanges heat with an isothermal re-radiating enclosure whose temperature
+# makes the exchange sum to zero, with an effective emissivity eps. Every part sees the whole box: an upper estimate.
+SB = 5.670374e-8
+def exchange(prof, eps, N=200):
+    z = (np.arange(N) + 0.5) / N; g = prof(z); g = g * base.q_mean / g.mean(); q = g.copy()
+    for _ in range(100):
+        qq = q; r = solve(base, lambda _z: qq, N=N); T4 = (r['TMT'] + 273.15)**4
+        qn = g - eps * SB * (T4 - T4.mean()) / 1e3
+        if np.abs(qn - q).max() < 0.02: break
+        q = q + 0.4 * (qn - q)
+    else: raise RuntimeError('radiative exchange not converged')
+    return dict(peak=r['peak'], z_peak=r['z_peak'], q_in=float(q[0]), q_out=float(q[-1]))
+old = json.load(open(os.path.join(HERE, 'coil_revision_results.json')))['equal_peak_fluxes']['4 zones Joule']
+R['radiative_exchange'] = {n: {str(e): exchange(p, e) for e in (0.0, 0.4, 0.8)} for n, p in
+    (('uniform', zones(1)), ('two zones (selected)', zones(*f2)), ('one zone per leg, screening', zones(*old)), ('linear 15 %', linear(0.15)))}
+# 8. plant coil of Yancheshmeh et al. (2013), their Table 5: 40047 kg/h ethane, 12014 kg/h steam, 78 m, 100 mm bore, 8 mm wall,
+# 695 C and 3.09 bar in, 845 C and 2.12 bar out. The number of parallel coils is not stated, so it is varied; a uniform
+# external flux is fitted to the outlet temperature, with a linear pressure profile (complete scheme).
+nE, nW = 40047 / 3600 / MW[IX['C2H6']], 12014 / 3600 / MW[IX['H2O']]
+pl = {}
+for nc in (16, 18, 20, 22, 24):
+    c = lambda q: Coil(Di=0.1, wall=0.008, n_coils=1, legs=8, L_total=78.0, q_mean=q, T_in=968.15, joule=False)
+    run = lambda q: solve(c(q), zones(1), scheme='full', F_in=(nE / nc, nW / nc), p_ends=(3.09e5, 2.12e5), N=200)
+    a = 600.0 / nc
+    while run(1.15 * a)['COT'] < 845: a *= 1.15
+    q = brentq(lambda x: run(x)['COT'] - 845, a, 1.15 * a, xtol=0.02); r = run(q)
+    v = float(np.mean((r['Tg'] + 273.15) * 8.314 / (r['p'] * 1e5) * np.linspace(1, r['F_out'].sum() / ((nE + nW) / nc), len(r['z'])))) * (nE + nW) / ((40047 + 12014) / 3600)
+    pl[str(nc)] = dict(q_kWm2=q, G=r['G'], X=r['X_out'], sel=r['sel'], tau_ms=r['tau_ms'], dp_friction_bar=(0.02 / 0.1 + 0.5 * 7 / 78) * 78 * r['G']**2 / 2 * v / 1e5,
+                       TMT_K={f'{x:.1f}': float(np.interp(x, r['z'], r['TMT'])) + 273.15 for x in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)})
+R['plant_wall_temperature'] = pl
 json.dump(R, open(os.path.join(HERE, 'sensitivity_checks_results.json'), 'w'), indent=1, default=float)
 print(json.dumps(R, indent=1, default=lambda x: round(float(x), 4)))
